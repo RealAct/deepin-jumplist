@@ -42,7 +42,7 @@ default application.
   `LC_MESSAGES` or `LANG`), and in English otherwise. Translations live in
   `deepin_jumplist/i18n.py`.
 
-![About and Credits tabs, jump list and Options in English and Spanish](docs/screenshot-about-es.png)
+![The same windows in Spanish, in light and dark mode](docs/screenshot-es.png)
 
 ## Install
 

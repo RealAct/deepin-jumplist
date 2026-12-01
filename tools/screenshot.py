@@ -1,6 +1,7 @@
 """Regenerate docs/screenshot.png (light and dark, offscreen, 2x).
 
-Usage: python3 tools/screenshot.py [output.png]
+Usage: python3 tools/screenshot.py [--es] [output.png]
+--es renders the Spanish UI (default output docs/screenshot-es.png).
 Needs PyQt5 and the Inter font. Uses a throwaway HOME with sample files.
 """
 import os, sys, tempfile, time
@@ -10,28 +11,42 @@ for var, sub in (("HOME", ""), ("XDG_DATA_HOME", ".local/share"), ("XDG_CONFIG_H
     d = os.path.join(home, sub); os.makedirs(d, exist_ok=True); os.environ[var] = d
 os.environ["QT_QPA_PLATFORM"] = "offscreen"
 os.environ["QT_SCALE_FACTOR"] = "2"
-os.environ["LANG"] = "en_US.UTF-8"; os.environ.pop("LANGUAGE", None)
 repo = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, repo)
-out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(repo, "docs", "screenshot.png")
+args = sys.argv[1:]
+lang = "es" if "--es" in args else "en"
+args = [a for a in args if a != "--es"]
+out = args[0] if args else os.path.join(repo, "docs", "screenshot-es.png" if lang == "es" else "screenshot.png")
 
 # fake files: newest first
-files = [
-    ("Documents/Invoices", "Invoice-0042.pdf"),
-    ("Documents", "todo.md"),
-    ("Pictures/Screenshots", "screenshot.png"),
-    ("Documents/University", "Thesis draft.docx"),
-    ("Documents", "Budget 2026.ods"),
-    ("Pictures", "Vacation photo.jpg"),
-]
-pinned = os.path.join(home, "Documents", "notes.txt")
+if lang == "es":
+    files = [
+        ("Documentos/Facturas", "Factura-0042.pdf"),
+        ("Documentos", "pendientes.md"),
+        ("Imágenes/Capturas", "captura.png"),
+        ("Documentos/Universidad", "Borrador tesis.docx"),
+        ("Documentos", "Presupuesto 2026.ods"),
+        ("Imágenes", "Foto vacaciones.jpg"),
+    ]
+    pinned = os.path.join(home, "Documentos", "notas.txt")
+else:
+    files = [
+        ("Documents/Invoices", "Invoice-0042.pdf"),
+        ("Documents", "todo.md"),
+        ("Pictures/Screenshots", "screenshot.png"),
+        ("Documents/University", "Thesis draft.docx"),
+        ("Documents", "Budget 2026.ods"),
+        ("Pictures", "Vacation photo.jpg"),
+    ]
+    pinned = os.path.join(home, "Documents", "notes.txt")
 os.makedirs(os.path.dirname(pinned), exist_ok=True); open(pinned, "w").write("x")
+from PyQt5.QtCore import QUrl
 marks = []
 t = 1767000000
 for i, (d, n) in enumerate(files):
     p = os.path.join(home, d, n); os.makedirs(os.path.dirname(p), exist_ok=True); open(p, "w").write("x")
     ts = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(t - i * 600))
-    marks.append(f'<bookmark href="file://{p}" added="{ts}" modified="{ts}" visited="{ts}"/>')
+    marks.append(f'<bookmark href="{QUrl.fromLocalFile(p).toString(QUrl.FullyEncoded)}" added="{ts}" modified="{ts}" visited="{ts}"/>')
 open(os.path.join(os.environ["XDG_DATA_HOME"], "recently-used.xbel"), "w").write(
     '<?xml version="1.0"?><xbel version="1.0">' + "".join(marks) + "</xbel>")
 
@@ -43,7 +58,7 @@ QApplication.setAttribute(Qt.AA_UseHighDpiPixmaps)
 app = QApplication([])
 app.setFont(QFont("Inter", 10))
 from deepin_jumplist import i18n
-i18n.set_language("en")
+i18n.set_language(lang)
 from deepin_jumplist.config import Config
 from deepin_jumplist.popup import JumpListPopup
 from deepin_jumplist.dialogs import OptionsDialog, AboutDialog

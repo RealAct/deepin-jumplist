@@ -8,7 +8,7 @@ recently opened files (photos, documents, text files, PDFs, spreadsheets,
 anything) plus the files you pinned. Click an entry and it opens in its
 default application.
 
-![Jump list, tray menu, Options and About in light and dark mode](docs/screenshot.png)
+![Jump list with pinned items, recent files and recent folders, tray menu, Options, and the About and Credits tabs in light and dark mode](docs/screenshot.png)
 
 ## Features
 
@@ -42,7 +42,7 @@ default application.
   `LC_MESSAGES` or `LANG`), and in English otherwise. Translations live in
   `deepin_jumplist/i18n.py`.
 
-![About and Credits tabs, jump list and Options in English and Spanish](docs/screenshot-about-es.png)
+![The same windows in Spanish, in light and dark mode](docs/screenshot-es.png)
 
 ## Install
 

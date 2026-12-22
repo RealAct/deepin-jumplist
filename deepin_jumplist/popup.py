@@ -7,7 +7,7 @@ import time
 from typing import Callable, List, Optional
 
 from PyQt5.QtCore import QMimeData, QPoint, QRect, QRectF, QSize, Qt, QUrl, pyqtSignal
-from PyQt5.QtGui import QColor, QCursor, QDrag, QFontMetrics, QGuiApplication, QIcon, QPainter
+from PyQt5.QtGui import QColor, QCursor, QDrag, QFontMetrics, QGuiApplication, QIcon, QPainter, QPixmap
 from PyQt5.QtWidgets import (
     QApplication,
     QFileDialog,
@@ -26,7 +26,16 @@ from .actions import open_path, reveal_path
 from .config import Config
 from .desktop import IS_MAC
 from .i18n import _
-from .icons import app_icon, file_icon, gear_pixmap, pin_pixmap, plus_pixmap
+from .icons import (
+    app_icon,
+    clock_pixmap,
+    file_icon,
+    filled_pin_pixmap,
+    folder_pixmap,
+    gear_pixmap,
+    pin_pixmap,
+    plus_pixmap,
+)
 from .recent import RecentItem, load_recent, load_recent_folders
 from .theme import (
     ITEM_RADIUS,
@@ -41,6 +50,7 @@ from .theme import (
 
 POPUP_WIDTH = 340
 ROW_HEIGHT = 36
+HEADER_ICON_SIZE = 16
 MARGIN = 8
 GAP_FROM_CURSOR = 10
 
@@ -185,6 +195,26 @@ class ItemRow(QWidget):
         self.context_requested.emit(self.path, event.globalPos())
 
 
+class SectionHeader(QWidget):
+    """Bold title of a section, with an optional icon lined up with the file icons."""
+
+    def __init__(self, text: str, icon: Optional[QPixmap], colors: Colors, parent=None):
+        super().__init__(parent)
+        lay = QHBoxLayout(self)
+        lay.setContentsMargins(10, 6, 10, 2)
+        lay.setSpacing(10)
+        self.icon_label: Optional[QLabel] = None
+        if icon is not None:
+            self.icon_label = QLabel(self)
+            self.icon_label.setFixedSize(20, 20)  # as wide as the icons of the rows below
+            self.icon_label.setAlignment(Qt.AlignCenter)
+            self.icon_label.setPixmap(icon)
+            lay.addWidget(self.icon_label)
+        self.text_label = QLabel(text, self)
+        self.text_label.setStyleSheet(f"color: {colors.css(colors.fg)}; font-weight: 700; background: transparent;")
+        lay.addWidget(self.text_label, 1)
+
+
 class JumpListPopup(QWidget):
     """Frameless, rounded popup listing pinned and recent files."""
 
@@ -263,13 +293,9 @@ class JumpListPopup(QWidget):
         self.options_button.setIcon(QIcon(gear_pixmap(c.fg, 16, dpr)))
 
     # -- content -------------------------------------------------------------
-    def _section_label(self, text: str) -> QLabel:
-        label = QLabel(text)
-        label.setStyleSheet(
-            f"color: {self.colors.css(self.colors.dim)}; font-weight: 600; background: transparent;"
-            "padding: 6px 10px 2px 10px;"
-        )
-        return label
+    def _section_header(self, text: str, glyph: Callable[..., QPixmap]) -> SectionHeader:
+        icon = glyph(self.colors.fg, HEADER_ICON_SIZE, self.devicePixelRatioF()) if self.config["header_icons"] else None
+        return SectionHeader(text.upper() if self.config["header_caps"] else text, icon, self.colors)
 
     def _make_row(self, path: str, pinned: bool) -> ItemRow:
         row = ItemRow(path, pinned, self.colors)
@@ -290,7 +316,7 @@ class JumpListPopup(QWidget):
 
         pinned = [p for p in self.config.pinned if os.path.exists(p)] if self.config["show_pinned"] else []
         if pinned:
-            lay.addWidget(self._section_label(_("Pinned")))
+            lay.addWidget(self._section_header(_("Pinned"), filled_pin_pixmap))
             for path in pinned:
                 lay.addWidget(self._make_row(path, True))
 
@@ -299,7 +325,7 @@ class JumpListPopup(QWidget):
             exclude=self.config.pinned,
             hidden=self.config["hidden"],
         )
-        lay.addWidget(self._section_label(_("Recent")))
+        lay.addWidget(self._section_header(_("Recent"), clock_pixmap))
         if self.recent_items:
             for item in self.recent_items:
                 lay.addWidget(self._make_row(item.path, False))
@@ -318,7 +344,7 @@ class JumpListPopup(QWidget):
                 hidden=self.config["hidden"],
             )
             if self.folder_items:
-                lay.addWidget(self._section_label(_("Recent folders")))
+                lay.addWidget(self._section_header(_("Recent folders"), folder_pixmap))
                 for item in self.folder_items:
                     lay.addWidget(self._make_row(item.path, False))
         lay.addStretch(1)

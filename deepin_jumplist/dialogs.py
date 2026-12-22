@@ -178,6 +178,14 @@ class OptionsDialog(RoundedDialog):
         self.include_folders.setChecked(config["include_folders"])
         form.addRow("", self.include_folders)
 
+        self.header_icons = QCheckBox(_("Show icons in the list headers"))
+        self.header_icons.setChecked(config["header_icons"])
+        form.addRow("", self.header_icons)
+
+        self.header_caps = QCheckBox(_("Show list headers in capital letters"))
+        self.header_caps.setChecked(config["header_caps"])
+        form.addRow("", self.header_caps)
+
         self.theme = QComboBox()
         self.theme.addItem(_("Follow system"), "auto")
         self.theme.addItem(_("Light"), "light")
@@ -252,6 +260,8 @@ class OptionsDialog(RoundedDialog):
         c["max_items"] = self.max_items.value()
         c["show_pinned"] = self.show_pinned.isChecked()
         c["include_folders"] = self.include_folders.isChecked()
+        c["header_icons"] = self.header_icons.isChecked()
+        c["header_caps"] = self.header_caps.isChecked()
         c["theme"] = self.theme.currentData()
         c["native_tray_menu"] = self.native_menu.isChecked()
         c["show_menu_bar_icon"] = self.menu_bar_icon.isChecked()

@@ -17,7 +17,7 @@ MIN_ITEMS = 1
 MAX_ITEMS = 30
 
 DEFAULTS: Dict[str, Any] = {
-    "max_items": 10,
+    "max_items": 5,
     "show_pinned": True,
     "include_folders": False,
     "header_icons": True,  # pin, clock and folder in front of the section headers

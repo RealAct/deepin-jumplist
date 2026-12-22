@@ -19,13 +19,13 @@ POPUP_WIDTH = 340
 
 
 def windows():
-    """(width, height, x, y) of the app's visible windows, without the menu bar icon."""
+    """(width, height, x, y, id) of the app's visible windows, without the menu bar icon."""
     info = Quartz.CGWindowListCopyWindowInfo(Quartz.kCGWindowListOptionOnScreenOnly, Quartz.kCGNullWindowID)
     result = []
     for w in info:
         b = w["kCGWindowBounds"]
         if w.get("kCGWindowOwnerName") == NAME and b["Height"] > 60:
-            result.append((int(b["Width"]), int(b["Height"]), int(b["X"]), int(b["Y"])))
+            result.append((int(b["Width"]), int(b["Height"]), int(b["X"]), int(b["Y"]), w["kCGWindowNumber"]))
     return result
 
 
@@ -45,8 +45,10 @@ def wait(condition, what, seconds=20):
 
 
 def shot(name):
+    """Capture only the app's own windows, never the rest of the screen."""
     time.sleep(0.8)
-    subprocess.run(["screencapture", "-x", str(SHOTS / f"{name}.png")])
+    for i, window in enumerate(windows()):
+        subprocess.run(["screencapture", "-x", "-o", f"-l{window[4]}", str(SHOTS / f"{name}-{i}.png")])
 
 
 def dock_click():

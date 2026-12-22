@@ -16,6 +16,9 @@ def app():
 
 @pytest.fixture
 def env(tmp_path, monkeypatch):
+    from deepin_jumplist import recent
+
+    monkeypatch.setattr(recent, "IS_MAC", False)  # read the xbel file on every system
     for var, sub in (("HOME", ""), ("XDG_DATA_HOME", "data"), ("XDG_CONFIG_HOME", "config"), ("XDG_CACHE_HOME", "cache")):
         d = tmp_path / sub
         d.mkdir(exist_ok=True)

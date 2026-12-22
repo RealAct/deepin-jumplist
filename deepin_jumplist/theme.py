@@ -8,8 +8,16 @@ from PyQt5.QtCore import QRectF, Qt
 from PyQt5.QtGui import QColor, QPainter, QPainterPath, QPalette, QPen, QRegion
 from PyQt5.QtWidgets import QApplication, QMenu, QWidget
 
+from .desktop import IS_MAC
+
 RADIUS = 12        # outer radius of popups and dialogs
 ITEM_RADIUS = 7    # radius of rows, buttons and menu items
+
+
+def pt(size: int) -> int:
+    """Font size in points. macOS draws a point as one pixel (72 dpi) where
+    Linux desktops use 96 dpi, so the same size needs a bigger number there."""
+    return round(size * 4 / 3) if IS_MAC else size
 
 
 @dataclass
@@ -176,11 +184,11 @@ def check_image(color: QColor) -> str:
 
 def dialog_stylesheet(c: Colors) -> str:
     return f"""
-    QWidget {{ color: {c.css(c.fg)}; font-size: 10pt; }}
+    QWidget {{ color: {c.css(c.fg)}; font-size: {pt(10)}pt; }}
     QLabel#dimLabel {{ color: {c.css(c.dim)}; }}
-    QLabel#titleLabel {{ font-size: 11pt; font-weight: 600; }}
-    QLabel#bigTitle {{ font-size: 16pt; font-weight: 600; }}
-    QLabel#creditName {{ font-size: 12pt; font-weight: 600; }}
+    QLabel#titleLabel {{ font-size: {pt(11)}pt; font-weight: 600; }}
+    QLabel#bigTitle {{ font-size: {pt(16)}pt; font-weight: 600; }}
+    QLabel#creditName {{ font-size: {pt(12)}pt; font-weight: 600; }}
     QPushButton {{
         background-color: {c.css(c.field)};
         border: 1px solid {c.css(c.border)};
@@ -199,7 +207,7 @@ def dialog_stylesheet(c: Colors) -> str:
     QToolButton#closeButton {{
         border: none; border-radius: {ITEM_RADIUS}px;
         background: transparent; padding: 4px;
-        font-size: 12pt;
+        font-size: {pt(12)}pt;
     }}
     QToolButton#closeButton:hover {{ background-color: #e5484d; color: white; }}
     QSpinBox, QComboBox {{

@@ -23,6 +23,7 @@ from PyQt5.QtWidgets import (
 
 from . import APP_NAME, VERSION
 from .config import MAX_ITEMS, MIN_ITEMS, Config, set_autostart
+from .desktop import IS_MAC
 from .icons import app_icon
 from .i18n import _
 from .recent import load_recent, load_recent_folders
@@ -161,11 +162,13 @@ class OptionsDialog(RoundedDialog):
         self.theme.setCurrentIndex(max(0, self.theme.findData(config["theme"])))
         form.addRow(_("Appearance"), self.theme)
 
-        self.start_at_login = QCheckBox(_("Start in the tray when I log in"))
+        self.start_at_login = QCheckBox(
+            _("Start in the menu bar when I log in") if IS_MAC else _("Start in the tray when I log in")
+        )
         self.start_at_login.setChecked(config["start_at_login"])
         form.addRow("", self.start_at_login)
 
-        self.native_menu = QCheckBox(_("Use the system tray menu (compatibility)"))
+        self.native_menu = QCheckBox(_("Use the system tray menu (compatibility)"), self)
         self.native_menu.setToolTip(
             _(
                 "Turn on if right-clicking the tray icon shows nothing on your desktop.\n"
@@ -173,7 +176,10 @@ class OptionsDialog(RoundedDialog):
             )
         )
         self.native_menu.setChecked(config["native_tray_menu"])
-        form.addRow("", self.native_menu)
+        if IS_MAC:
+            self.native_menu.hide()  # the menu bar never replaces our menu
+        else:
+            form.addRow("", self.native_menu)
         self.body.addLayout(form)
 
         self.body.addWidget(_separator())
@@ -288,6 +294,11 @@ class AboutDialog(RoundedDialog):
         lay.addWidget(
             _centered_label(
                 _(
+                    "A Windows 11 style jump list for the macOS Dock. Click the Dock icon for "
+                    "one-click access to your recent and pinned files."
+                )
+                if IS_MAC
+                else _(
                     "A Windows 11 style jump list for the Deepin dock and other Debian based "
                     "desktops. Click the dock icon for one-click access to your recent and pinned files."
                 ),

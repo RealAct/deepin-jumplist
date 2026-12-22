@@ -1,4 +1,5 @@
-"""Persistent settings and pinned items, stored as JSON under XDG_CONFIG_HOME."""
+"""Persistent settings and pinned items, stored as JSON under XDG_CONFIG_HOME
+(~/Library/Application Support on macOS)."""
 
 from __future__ import annotations
 
@@ -10,6 +11,7 @@ import tempfile
 from typing import Any, Dict, List
 
 from . import APP_ID
+from .desktop import IS_MAC
 
 MIN_ITEMS = 1
 MAX_ITEMS = 30
@@ -27,6 +29,10 @@ DEFAULTS: Dict[str, Any] = {
 
 
 def config_dir() -> str:
+    if IS_MAC:
+        from .macos import config_dir as mac_config_dir
+
+        return mac_config_dir()
     base = os.environ.get("XDG_CONFIG_HOME") or os.path.join(os.path.expanduser("~"), ".config")
     return os.path.join(base, APP_ID)
 
@@ -125,6 +131,11 @@ def launch_command() -> str:
 
 
 def set_autostart(enabled: bool) -> None:
+    if IS_MAC:
+        from .macos import set_login_item
+
+        set_login_item(enabled)
+        return
     path = autostart_path()
     if not enabled:
         try:

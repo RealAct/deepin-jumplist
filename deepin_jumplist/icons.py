@@ -30,6 +30,13 @@ def app_icon() -> QIcon:
     return QIcon.fromTheme(APP_ID, QIcon.fromTheme("document-open-recent"))
 
 
+def realact_logo(height: int, dpr: float = 1.0) -> QPixmap:
+    pm = QPixmap(os.path.join(_HERE, "resources", "realact-logo.png"))
+    pm = pm.scaledToHeight(round(height * dpr), Qt.SmoothTransformation)
+    pm.setDevicePixelRatio(dpr)
+    return pm
+
+
 def menu_bar_icon() -> QIcon:
     """Single-colour list glyph; macOS tints it for light and dark menu bars."""
     icon = QIcon()

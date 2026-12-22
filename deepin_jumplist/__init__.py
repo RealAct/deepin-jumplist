@@ -2,4 +2,4 @@
 
 APP_ID = "deepin-jumplist"
 APP_NAME = "Deepin Jumplist"
-VERSION = "1.1.1"
+VERSION = "1.2.0"

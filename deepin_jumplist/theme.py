@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import os
+import tempfile
 from dataclasses import dataclass
 
 from PyQt5.QtCore import QRectF, Qt
@@ -153,13 +155,15 @@ def menu_stylesheet(c: Colors) -> str:
     """
 
 
-def check_image(color: QColor) -> str:
-    """Render a check mark PNG once and return its path for use in a stylesheet."""
-    import os
-    import tempfile
-
+def _image_folder() -> str:
     folder = os.path.join(tempfile.gettempdir(), "deepin-jumplist-images-%d" % os.getuid())
     os.makedirs(folder, exist_ok=True)
+    return folder
+
+
+def check_image(color: QColor) -> str:
+    """Render a check mark PNG once and return its path for use in a stylesheet."""
+    folder = _image_folder()
     path = os.path.join(folder, "check-%s.png" % color.name().lstrip("#"))
     if not os.path.exists(path):
         from PyQt5.QtGui import QPixmap
@@ -177,6 +181,32 @@ def check_image(color: QColor) -> str:
         path_.lineTo(13, 23)
         path_.lineTo(25, 9)
         p.drawPath(path_)
+        p.end()
+        pm.save(path, "PNG")
+    return path
+
+
+def arrow_image(color: QColor, up: bool = False) -> str:
+    """Like :func:`check_image`, for the arrows of number boxes and menus."""
+    folder = _image_folder()
+    path = os.path.join(folder, "%s-%s.png" % ("up" if up else "down", color.name(QColor.HexArgb).lstrip("#")))
+    if not os.path.exists(path):
+        from PyQt5.QtGui import QPixmap
+
+        pm = QPixmap(32, 32)
+        pm.fill(Qt.transparent)
+        p = QPainter(pm)
+        p.setRenderHint(QPainter.Antialiasing)
+        pen = QPen(color, 4)
+        pen.setCapStyle(Qt.RoundCap)
+        pen.setJoinStyle(Qt.RoundJoin)
+        p.setPen(pen)
+        chevron = QPainterPath()
+        tip, ends = (10, 21) if up else (22, 11)
+        chevron.moveTo(6, ends)
+        chevron.lineTo(16, tip)
+        chevron.lineTo(26, ends)
+        p.drawPath(chevron)
         p.end()
         pm.save(path, "PNG")
     return path
@@ -217,7 +247,20 @@ def dialog_stylesheet(c: Colors) -> str:
         padding: 4px 8px;
         min-height: 20px;
     }}
-    QComboBox::drop-down {{ border: none; width: 20px; }}
+    QSpinBox {{ padding-right: 24px; }}
+    QSpinBox::up-button, QSpinBox::down-button {{
+        subcontrol-origin: border;
+        width: 22px;
+        border: none;
+        background: transparent;
+    }}
+    QSpinBox::up-button {{ subcontrol-position: top right; margin-top: 2px; }}
+    QSpinBox::down-button {{ subcontrol-position: bottom right; margin-bottom: 2px; }}
+    QSpinBox::up-button:hover, QSpinBox::down-button:hover {{ background: {c.css(c.hover)}; border-radius: 4px; }}
+    QSpinBox::up-arrow {{ image: url({arrow_image(c.fg, up=True)}); width: 9px; height: 9px; }}
+    QSpinBox::down-arrow {{ image: url({arrow_image(c.fg)}); width: 9px; height: 9px; }}
+    QComboBox::drop-down {{ border: none; width: 24px; }}
+    QComboBox::down-arrow {{ image: url({arrow_image(c.fg)}); width: 10px; height: 10px; }}
     QComboBox QAbstractItemView {{
         background-color: {c.css(QColor(c.bg.red(), c.bg.green(), c.bg.blue()))};
         border: 1px solid {c.css(c.border)};

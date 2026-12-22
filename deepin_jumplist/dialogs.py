@@ -85,6 +85,9 @@ class RoundedDialog(QDialog):
         self.ensurePolished()
         for w in self.findChildren(QWidget):
             w.ensurePolished()
+            # Lay out like on Linux: the macOS style would let widgets stick
+            # out of their cells to make room for native focus rings.
+            w.setAttribute(Qt.WA_LayoutUsesWidgetRect, True)
         # Styled check boxes under-report their width (the custom indicator
         # and spacing are not counted), which clipped longer translations.
         for box in self.findChildren(QCheckBox):
@@ -140,6 +143,8 @@ class OptionsDialog(RoundedDialog):
         form.setHorizontalSpacing(16)
         form.setVerticalSpacing(12)
         form.setLabelAlignment(Qt.AlignLeft | Qt.AlignVCenter)
+        form.setFormAlignment(Qt.AlignLeft | Qt.AlignTop)
+        form.setFieldGrowthPolicy(QFormLayout.AllNonFixedFieldsGrow)
 
         self.max_items = QSpinBox()
         self.max_items.setRange(MIN_ITEMS, MAX_ITEMS)

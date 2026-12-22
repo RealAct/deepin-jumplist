@@ -45,6 +45,12 @@ def parse_args(argv):
     group.add_argument("--about", action="store_true", help="open the About window")
     group.add_argument("--quit", action="store_true", help="quit the running instance")
     parser.add_argument("--version", action="version", version=f"{APP_NAME} {VERSION}")
+    if IS_MAC:
+        # macOS settings can be overridden per launch, e.g. -AppleLanguages "(es)".
+        args, unknown = parser.parse_known_args(argv)
+        if any(a.startswith("--") for a in unknown):
+            parser.error("unrecognized arguments: " + " ".join(unknown))
+        return args
     return parser.parse_args(argv)
 
 

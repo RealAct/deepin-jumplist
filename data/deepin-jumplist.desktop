@@ -13,7 +13,7 @@ StartupWMClass=deepin-jumplist
 Categories=Utility;Qt;
 Keywords=recent;files;jumplist;pinned;documents;
 Keywords[es]=recientes;archivos;lista;anclados;documentos;
-Actions=Options;About;
+Actions=Options;About;Quit;
 
 [Desktop Action Options]
 Name=Options
@@ -24,3 +24,8 @@ Exec=deepin-jumplist --options
 Name=About
 Name[es]=Acerca de
 Exec=deepin-jumplist --about
+
+[Desktop Action Quit]
+Name=Exit
+Name[es]=Salir
+Exec=deepin-jumplist --quit

@@ -100,7 +100,7 @@ def test_options_fits_its_longest_label(app, env):
     from deepin_jumplist.dialogs import OptionsDialog
 
     i18n.set_language("es")
-    dialog = OptionsDialog(Config(), lambda: None)
+    dialog = OptionsDialog(Config(), lambda: None, lambda: None)
     dialog.show()
     app.processEvents()
     for box in dialog.findChildren(QCheckBox):
@@ -118,7 +118,7 @@ def test_menu_bar_option_is_only_offered_on_macos(app, env, monkeypatch, mac):
     monkeypatch.setattr(dialogs, "IS_MAC", mac)
     monkeypatch.setattr(dialogs, "set_autostart", lambda enabled: None)
     changes = []
-    dialog = dialogs.OptionsDialog(Config(), lambda: changes.append(1))
+    dialog = dialogs.OptionsDialog(Config(), lambda: changes.append(1), lambda: None)
     dialog.show()
     assert dialog.menu_bar_icon.isVisible() is mac
     assert dialog.menu_bar_icon.isChecked()  # shown unless turned off
@@ -128,17 +128,62 @@ def test_menu_bar_option_is_only_offered_on_macos(app, env, monkeypatch, mac):
     assert Config()["show_menu_bar_icon"] is False
 
 
-@pytest.mark.parametrize("mac, wanted, visible", [(True, True, True), (True, False, False), (False, False, True)])
-def test_tray_icon_follows_the_menu_bar_option(monkeypatch, mac, wanted, visible):
+@pytest.mark.parametrize("mac", [True, False])
+@pytest.mark.parametrize("wanted", [True, False])
+def test_tray_icon_follows_its_option(monkeypatch, mac, wanted):
     from types import SimpleNamespace
 
     from deepin_jumplist import app as app_module
 
     monkeypatch.setattr(app_module, "IS_MAC", mac)
     shown = []
-    jl = SimpleNamespace(tray=SimpleNamespace(setVisible=shown.append), config={"show_menu_bar_icon": wanted})
+    # The other system's option must not matter.
+    config = {"show_menu_bar_icon": wanted if mac else not wanted, "native_tray_menu": not wanted if mac else wanted}
+    jl = SimpleNamespace(tray=SimpleNamespace(setVisible=shown.append), config=config)
     app_module.JumpListApp._update_tray_visibility(jl)
-    assert shown == [visible]
+    assert shown == [wanted]
+
+
+def test_options_shows_the_app_name_centered(app, env):
+    from PyQt5.QtCore import Qt
+    from PyQt5.QtWidgets import QLabel
+
+    from deepin_jumplist import APP_NAME
+    from deepin_jumplist.config import Config
+    from deepin_jumplist.dialogs import OptionsDialog
+
+    dialog = OptionsDialog(Config(), lambda: None, lambda: None)
+    dialog.show()
+    app.processEvents()
+    label = dialog.findChild(QLabel, "titleLabel")
+    assert label.text() == APP_NAME
+    assert label.alignment() == Qt.AlignCenter
+    assert abs(label.geometry().center().x() - dialog.rect().center().x()) <= 1
+    dialog.close()
+
+
+def test_options_about_button(app, env):
+    from PyQt5.QtWidgets import QPushButton
+
+    from deepin_jumplist import i18n
+    from deepin_jumplist.config import Config
+    from deepin_jumplist.dialogs import OptionsDialog
+
+    i18n.set_language("en")
+    opened = []
+    dialog = OptionsDialog(Config(), lambda: None, lambda: opened.append(1))
+    dialog.show()
+    app.processEvents()
+    button = dialog.about_button
+    others = {b.text(): b for b in dialog.findChildren(QPushButton)}
+    assert button.text() == "About"
+    assert button.x() == 16  # left margin
+    assert button.y() == others["Cancel"].y() and button.height() == others["Cancel"].height()
+    button.click()
+    assert opened == [1]
+    assert dialog.isVisible()  # Options stays open, so nothing unsaved is lost
+    dialog.close()
+    i18n.set_language(None)
 
 
 def test_logos_load(app):

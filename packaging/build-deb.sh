@@ -33,7 +33,7 @@ Homepage: https://github.com/RealAct/deepin-jumplist
 Description: Windows 11 style jump list for the Deepin dock
  Click the dock icon to get a rounded pop-up list of the files you opened
  most recently plus the ones you pinned, and open any of them in its default
- application with one click. Includes a tray icon with Options and About.
+ application with one click. Includes an optional tray icon.
 CONTROL
 
 cat > "$PKG/DEBIAN/postinst" <<'POST'

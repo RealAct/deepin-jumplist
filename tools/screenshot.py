@@ -83,7 +83,7 @@ def panels(theme):
     a = m.addAction(_("Options…")); m.addAction(_("About")); m.addSeparator(); m.addAction(_("Exit"))
     m.popup(QPoint(0, 0)); app.processEvents(); m.setActiveAction(a); app.processEvents()
     mp = m.grab(); m.hide()
-    o = OptionsDialog(cfg, lambda: None); op = grab(o)
+    o = OptionsDialog(cfg, lambda: None, lambda: None); op = grab(o)
     ab = AboutDialog(theme); ap = grab(ab)
     ab2 = AboutDialog(theme); ab2.tabs.setCurrentIndex(1); cp = grab(ab2)
     return [pp, mp, op, ap, cp]

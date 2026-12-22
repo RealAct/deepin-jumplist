@@ -13,6 +13,7 @@ from PyQt5.QtWidgets import (
     QFrame,
     QHBoxLayout,
     QLabel,
+    QLayout,
     QPushButton,
     QSpinBox,
     QTabWidget,
@@ -92,6 +93,9 @@ class RoundedDialog(QDialog):
         # and spacing are not counted), which clipped longer translations.
         for box in self.findChildren(QCheckBox):
             box.setMinimumWidth(box.fontMetrics().horizontalAdvance(box.text()) + 40)
+        # The nested form layout still caches the old widths at this point.
+        for layout in self.findChildren(QLayout):
+            layout.invalidate()
         self.resize(self.sizeHint())  # adjustSize() caps at 2/3 of the screen
         for label in self.findChildren(QLabel):
             if label.wordWrap() and label.width() > 0:

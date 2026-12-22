@@ -246,6 +246,7 @@ def app_menu_translator(parent):
             return False
 
         def translate(self, context, source, disambiguation=None, n=-1):
-            return texts.get(source, "") if context == "MAC_APPLICATION_MENU" else ""
+            # None means "not translated"; "" would blank out Qt's own texts.
+            return texts.get(source) if context == "MAC_APPLICATION_MENU" else None
 
     return AppMenuTranslator(parent)

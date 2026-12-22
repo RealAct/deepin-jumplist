@@ -46,7 +46,6 @@ ES: Dict[str, str] = {
     "Follow system": "Según el sistema",
     "Light": "Claro",
     "Dark": "Oscuro",
-    "Start in the tray when I log in": "Iniciar en la bandeja al iniciar sesión",
     "Start when I log in": "Abrir al iniciar sesión",
     "Show icon in the menu bar": "Mostrar icono en la barra de menús",
     "When this is off, use the Dock icon: click it to open the list, or\n"
@@ -54,10 +53,10 @@ ES: Dict[str, str] = {
         "Si está desactivado, usa el icono del Dock: haz clic para abrir la lista\n"
         "o clic derecho para ver Opciones.",
     "Use the system tray menu (compatibility)": "Usar el menú de bandeja del sistema (compatibilidad)",
-    "Turn on if right-clicking the tray icon shows nothing on your desktop.\n"
-    "The menu is then drawn by the panel instead of this app.":
-        "Actívalo si al hacer clic derecho en el icono de la bandeja no aparece nada.\n"
-        "El menú lo dibujará entonces el panel en lugar de esta aplicación.",
+    "Shows an icon in the system tray, with a menu drawn by the panel.\n"
+    "When this is off there is no tray icon: use the dock icon instead.":
+        "Muestra un icono en la bandeja del sistema, con un menú dibujado por el panel.\n"
+        "Si está desactivado no hay icono en la bandeja: usa el icono del dock.",
     "Hide everything currently in the Recent list.": "Ocultar todo lo que hay ahora en la lista Recientes.",
     "Clear recent": "Borrar recientes",
     "Cancel": "Cancelar",

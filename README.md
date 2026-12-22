@@ -25,17 +25,20 @@ default application.
   `xdg-open`). Rows can also be dragged into other apps.
 - **Right-click menu** on each row: Open, Open file location, Copy path,
   Pin/Unpin, Move up/down, Remove from this list.
-- **Tray icon**: left click toggles the jump list, right click opens a rounded
-  menu with *Show jump list*, *Options…*, *About* and *Exit*.
+- **Optional tray icon**: tick *Use the system tray menu (compatibility)* in
+  Options to show it. Left click toggles the jump list, right click opens a menu
+  with *Show jump list*, *Options…*, *About* and *Exit*. While the option is
+  off, there is no icon in the tray.
 - **Options window**: number of recent items (1 to 30), show or hide pinned
   items, show recent folders, light/dark/system appearance, start at login,
-  and *Clear recent*. On macOS it can also show or hide the menu bar icon.
-- **Rounded corners everywhere**: the jump list, the tray menu, the right-click
-  menu, and the Options and About windows. When no compositor is running the
+  *Clear recent*, and a button that opens *About*. On macOS it can also show or
+  hide the menu bar icon.
+- **Rounded corners everywhere**: the jump list, the macOS menu bar menu, the
+  right-click menu, and the Options and About windows. When no compositor is running the
   corners are cut with a window mask instead of transparency.
 - Keyboard: arrow keys to move, Enter to open, Esc to close, Menu key for the
   context menu.
-- The dock's own right-click menu gets *Options* and *About* entries too.
+- The dock's own right-click menu gets *Options*, *About* and *Exit* entries too.
 - **About window** with two tabs, *About* and *Credits*.
 - **English and Spanish.** The app shows in Spanish when the system language
   is Spanish (any `es_*` locale, taken from `LANGUAGE`, `LC_ALL`,
@@ -72,7 +75,7 @@ removes it again.
 
 ```sh
 ./packaging/build-deb.sh
-sudo apt install ./dist/deepin-jumplist_1.2.0_all.deb
+sudo apt install ./dist/deepin-jumplist_1.3.0_all.deb
 ```
 
 ### macOS
@@ -110,13 +113,13 @@ Open the Launcher, find **Deepin Jumplist**, right-click it and choose
 **Send to dock** (on GNOME based desktops: *Add to Favorites*). From then on,
 clicking the dock icon opens and closes the jump list.
 
-To have the tray icon from the moment you log in, tick
-*Start in the tray when I log in* in Options.
+To have the app ready from the moment you log in, tick *Start when I log in* in
+Options.
 
 ## How it works
 
 The dock starts the app's `.desktop` command on every click. The first launch
-starts the app (tray icon + popup). Every later launch passes a "toggle"
+starts the app and opens the list. Every later launch passes a "toggle"
 message to the running instance through a local socket in
 `$XDG_RUNTIME_DIR` and exits in about 50 ms, so the list appears instantly.
 If the list was open, the click on the dock both closes it and starts the
@@ -126,7 +129,7 @@ Command line:
 
 ```
 deepin-jumplist              toggle the jump list (starts the app if needed)
-deepin-jumplist --background start in the tray only
+deepin-jumplist --background start without opening the list
 deepin-jumplist --options    open Options
 deepin-jumplist --about      open About
 deepin-jumplist --quit       exit the running instance
@@ -140,8 +143,7 @@ Settings and pins are stored in `~/.config/deepin-jumplist/config.json`.
   desktop apps do; some sandboxed (Flatpak/Snap) apps or terminal tools do not.
   The Deepin file manager records files you open from it.
 - On GNOME, a tray icon needs the *AppIndicator and KStatusNotifierItem
-  Support* extension. If right-clicking the tray icon shows nothing on your
-  panel, tick *Use the system tray menu (compatibility)* in Options.
+  Support* extension.
 - Image rows use the thumbnail from `~/.cache/thumbnails` when one exists,
   otherwise the icon theme's icon for the file type.
 

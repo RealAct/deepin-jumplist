@@ -40,7 +40,7 @@ REOPEN_GUARD_SECONDS = 0.6
 def parse_args(argv):
     parser = argparse.ArgumentParser(prog=APP_ID, description="Windows 11 style jump list for the Deepin dock.")
     group = parser.add_mutually_exclusive_group()
-    group.add_argument("--background", action="store_true", help="start in the tray without opening the list")
+    group.add_argument("--background", action="store_true", help="start without opening the list")
     group.add_argument("--options", action="store_true", help="open the Options window")
     group.add_argument("--about", action="store_true", help="open the About window")
     group.add_argument("--quit", action="store_true", help="quit the running instance")
@@ -153,19 +153,22 @@ class JumpListApp:
         self.menu.addAction(_("About"), self.show_about)
         self.menu.addSeparator()
         self.menu.addAction(_("Quit") if IS_MAC else _("Exit"), self.quit)
-        # By default we pop the rounded menu up ourselves on right click, so
-        # the panel cannot replace it with its own square menu.
-        self.tray.setContextMenu(self.menu if self.config["native_tray_menu"] else None)
+        # On macOS we pop the rounded menu up ourselves on right click. Linux
+        # panels don't reliably pass those clicks on, so they get the menu, even
+        # while the icon is hidden: Qt ignores None here and would crash on the
+        # deleted menu once the icon is shown again.
+        self.tray.setContextMenu(None if IS_MAC else self.menu)
 
     def _update_tray_visibility(self) -> None:
-        # On macOS the Dock icon still opens the list and Options without it.
-        self.tray.setVisible(not IS_MAC or self.config["show_menu_bar_icon"])
+        # Without it, the dock icon still opens the list, Options and Exit. On
+        # Linux an icon without the system menu is dead on Deepin, so hide it.
+        self.tray.setVisible(self.config["show_menu_bar_icon" if IS_MAC else "native_tray_menu"])
 
     def _on_tray_activated(self, reason) -> None:
         from PyQt5.QtGui import QCursor
         from PyQt5.QtWidgets import QSystemTrayIcon
 
-        if reason == QSystemTrayIcon.Context and not self.config["native_tray_menu"]:
+        if reason == QSystemTrayIcon.Context and IS_MAC:
             self.menu.popup(QCursor.pos())
         elif reason in (QSystemTrayIcon.Trigger, QSystemTrayIcon.DoubleClick):
             if IS_MAC:
@@ -180,7 +183,7 @@ class JumpListApp:
         from .dialogs import OptionsDialog
 
         if self.options_dialog is None:
-            self.options_dialog = OptionsDialog(self.config, self.settings_changed)
+            self.options_dialog = OptionsDialog(self.config, self.settings_changed, self.show_about)
             self.options_dialog.finished.connect(self._options_closed)
             self.options_dialog.center_on_screen()
         self.options_dialog.show()

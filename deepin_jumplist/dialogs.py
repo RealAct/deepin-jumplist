@@ -144,7 +144,7 @@ def _app_logo(size: int) -> QLabel:
 
 
 class OptionsDialog(RoundedDialog):
-    def __init__(self, config: Config, on_changed: Callable[[], None], parent=None):
+    def __init__(self, config: Config, on_changed: Callable[[], None], show_about: Callable[[], None], parent=None):
         super().__init__(_("Options"), config["theme"], parent)
         self.config = config
         self.on_changed = on_changed
@@ -179,9 +179,7 @@ class OptionsDialog(RoundedDialog):
         self.theme.setCurrentIndex(max(0, self.theme.findData(config["theme"])))
         form.addRow(_("Appearance"), self.theme)
 
-        self.start_at_login = QCheckBox(
-            _("Start when I log in") if IS_MAC else _("Start in the tray when I log in")
-        )
+        self.start_at_login = QCheckBox(_("Start when I log in"))
         self.start_at_login.setChecked(config["start_at_login"])
         form.addRow("", self.start_at_login)
 
@@ -201,8 +199,8 @@ class OptionsDialog(RoundedDialog):
         self.native_menu = QCheckBox(_("Use the system tray menu (compatibility)"), self)
         self.native_menu.setToolTip(
             _(
-                "Turn on if right-clicking the tray icon shows nothing on your desktop.\n"
-                "The menu is then drawn by the panel instead of this app."
+                "Shows an icon in the system tray, with a menu drawn by the panel.\n"
+                "When this is off there is no tray icon: use the dock icon instead."
             )
         )
         self.native_menu.setChecked(config["native_tray_menu"])
@@ -223,6 +221,9 @@ class OptionsDialog(RoundedDialog):
         self.body.addLayout(clear_row)
 
         buttons = QHBoxLayout()
+        self.about_button = QPushButton(_("About"))
+        self.about_button.clicked.connect(lambda: show_about())
+        buttons.addWidget(self.about_button)
         buttons.addStretch(1)
         cancel = QPushButton(_("Cancel"))
         cancel.clicked.connect(self.reject)

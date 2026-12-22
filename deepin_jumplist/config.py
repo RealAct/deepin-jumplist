@@ -22,7 +22,7 @@ DEFAULTS: Dict[str, Any] = {
     "include_folders": False,
     "theme": "auto",  # auto | light | dark
     "start_at_login": False,
-    "native_tray_menu": False,
+    "native_tray_menu": False,  # Linux: show the tray icon, with a menu drawn by the panel
     "show_menu_bar_icon": True,  # macOS only
     "pinned": [],
     "hidden": {},

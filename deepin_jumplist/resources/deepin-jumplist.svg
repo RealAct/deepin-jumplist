@@ -1,24 +1,94 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <!-- Qt and the Linux desktops draw SVG without filters or masks, so soft
+       shadows are stacked translucent shapes, and the gap around the pin is an
+       outline in the background's own gradient. -->
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#36a3ff"/>
-      <stop offset="1" stop-color="#0063d9"/>
+    <linearGradient id="bg" gradientUnits="userSpaceOnUse" x1="0" y1="8" x2="0" y2="120">
+      <stop offset="0" stop-color="#6ba5ee"/>
+      <stop offset="0.5" stop-color="#5785e0"/>
+      <stop offset="1" stop-color="#4362cc"/>
     </linearGradient>
-    <linearGradient id="card" x1="0" y1="0" x2="0" y2="1">
+    <!-- The same gradient in the pin's rotated coordinates, a little deeper. -->
+    <linearGradient id="gap" gradientUnits="userSpaceOnUse" x1="-73" y1="-73" x2="6.2" y2="6.2">
+      <stop offset="0" stop-color="#649de9"/>
+      <stop offset="0.5" stop-color="#4c7bd8"/>
+      <stop offset="1" stop-color="#4160ca"/>
+    </linearGradient>
+    <linearGradient id="rim" gradientUnits="userSpaceOnUse" x1="0" y1="8" x2="0" y2="120">
+      <stop offset="0" stop-color="#8cc4ff" stop-opacity="0.9"/>
+      <stop offset="0.4" stop-color="#8cb4ff" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#7d9cf5" stop-opacity="0.45"/>
+    </linearGradient>
+    <linearGradient id="card" gradientUnits="userSpaceOnUse" x1="0" y1="26" x2="0" y2="106">
       <stop offset="0" stop-color="#ffffff"/>
-      <stop offset="1" stop-color="#e8f1ff"/>
+      <stop offset="0.35" stop-color="#f8f9fe"/>
+      <stop offset="1" stop-color="#dae5f6"/>
+    </linearGradient>
+    <linearGradient id="needle" gradientUnits="userSpaceOnUse" x1="-2" y1="0" x2="2" y2="0">
+      <stop offset="0" stop-color="#f4f6f9"/>
+      <stop offset="0.45" stop-color="#c3c8d0"/>
+      <stop offset="1" stop-color="#7c838f"/>
+    </linearGradient>
+    <linearGradient id="flange" gradientUnits="userSpaceOnUse" x1="-13" y1="0" x2="12.5" y2="0">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="0.45" stop-color="#f1f4fa"/>
+      <stop offset="0.8" stop-color="#c9d3e6"/>
+      <stop offset="1" stop-color="#e6ecf6"/>
+    </linearGradient>
+    <linearGradient id="neck" gradientUnits="userSpaceOnUse" x1="-7.5" y1="0" x2="7" y2="0">
+      <stop offset="0" stop-color="#f3f6fb"/>
+      <stop offset="0.3" stop-color="#ffffff"/>
+      <stop offset="0.7" stop-color="#cfd8e9"/>
+      <stop offset="1" stop-color="#b4c1da"/>
+    </linearGradient>
+    <linearGradient id="head" gradientUnits="userSpaceOnUse" x1="-6" y1="-49" x2="5" y2="-39">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="0.55" stop-color="#eff3f9"/>
+      <stop offset="1" stop-color="#c3cee2"/>
     </linearGradient>
   </defs>
-  <rect x="8" y="8" width="112" height="112" rx="28" fill="url(#bg)"/>
-  <rect x="28" y="26" width="72" height="80" rx="12" fill="url(#card)"/>
-  <rect x="37" y="38" width="10" height="10" rx="3" fill="#ff9f0a"/>
-  <rect x="53" y="40" width="36" height="6" rx="3" fill="#7aa7d9"/>
-  <rect x="37" y="56" width="10" height="10" rx="3" fill="#34c759"/>
-  <rect x="53" y="58" width="36" height="6" rx="3" fill="#7aa7d9"/>
-  <rect x="37" y="74" width="10" height="10" rx="3" fill="#ff453a"/>
-  <rect x="53" y="76" width="26" height="6" rx="3" fill="#7aa7d9"/>
-  <g transform="translate(94 92) rotate(45)">
-    <path d="M-7 -18 H7 L5.5 -15 V-5 L11 2 H-11 L-5.5 -5 V-15 Z" fill="#ff453a" stroke="#ffffff" stroke-width="3" stroke-linejoin="round"/>
-    <line x1="0" y1="2" x2="0" y2="16" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round"/>
+
+  <path d="M8 46 C8 18 18 8 46 8 H82 C110 8 120 18 120 46 V82 C120 110 110 120 82 120 H46 C18 120 8 110 8 82 Z" fill="url(#bg)"/>
+  <g fill="none" stroke="url(#rim)">
+    <path d="M8.3 46 C8.3 18.21 18.21 8.3 46 8.3 H82 C109.79 8.3 119.7 18.21 119.7 46 V82 C119.7 109.79 109.79 119.7 82 119.7 H46 C18.21 119.7 8.3 109.79 8.3 82 Z" stroke-width="0.6" stroke-opacity="0.55"/>
+    <path d="M8.7 46 C8.7 18.49 18.49 8.7 46 8.7 H82 C109.51 8.7 119.3 18.49 119.3 46 V82 C119.3 109.51 109.51 119.3 82 119.3 H46 C18.49 119.3 8.7 109.51 8.7 82 Z" stroke-width="1.4" stroke-opacity="0.3"/>
+    <path d="M9.3 46 C9.3 18.91 18.91 9.3 46 9.3 H82 C109.09 9.3 118.7 18.91 118.7 46 V82 C118.7 109.09 109.09 118.7 82 118.7 H46 C18.91 118.7 9.3 109.09 9.3 82 Z" stroke-width="2.6" stroke-opacity="0.18"/>
+  </g>
+
+  <g fill="#1f3c96" fill-opacity="0.028">
+    <rect x="24" y="25.1" width="80" height="86.8" rx="16"/>
+    <rect x="24.5" y="25.4" width="79" height="85.95" rx="15.5"/>
+    <rect x="25" y="25.7" width="78" height="85.1" rx="15"/>
+    <rect x="25.5" y="26" width="77" height="84.25" rx="14.5"/>
+    <rect x="26" y="26.3" width="76" height="83.4" rx="14"/>
+    <rect x="26.5" y="26.6" width="75" height="82.55" rx="13.5"/>
+    <rect x="27" y="26.9" width="74" height="81.7" rx="13"/>
+    <rect x="27.5" y="27.2" width="73" height="80.85" rx="12.5"/>
+  </g>
+  <!-- The corner under the pin is cut away. -->
+  <path d="M40 26 H88 A12 12 0 0 1 100 38 V80 L96.8 90 L80.8 106 H40 A12 12 0 0 1 28 94 V38 A12 12 0 0 1 40 26 Z" fill="url(#card)"/>
+
+  <rect x="37" y="38" width="10" height="10" rx="2.8" fill="#e8a838"/>
+  <rect x="53" y="40" width="36" height="6" rx="3" fill="#94aad6"/>
+  <rect x="37" y="56" width="10" height="10" rx="2.8" fill="#70bf68"/>
+  <rect x="53" y="58" width="36" height="6" rx="3" fill="#8da6d4"/>
+  <rect x="37" y="74" width="10" height="10" rx="2.8" fill="#d35645"/>
+  <rect x="53" y="76" width="26" height="6" rx="3" fill="#8da6d4"/>
+
+  <g transform="translate(75.6 111.2) rotate(45)">
+    <path d="M0 0 L-2 -5 V-22.4 Q-7.5 -22.4 -12.2 -22.9 Q-13.4 -23.1 -12.8 -24.2 C-11.4 -26.8 -9.6 -28.8 -7.4 -30.2 L-6.4 -39.2 C-9 -40 -10.2 -42 -9.9 -44 C-9.4 -47.2 -5 -47.8 0 -47.8 C5 -47.8 9.4 -47.2 9.9 -44 C10.2 -42 9 -40 6.4 -39.2 L7.4 -30.2 C9.6 -28.8 11.4 -26.8 12.8 -24.2 Q13.4 -23.1 12.2 -22.9 Q7.5 -22.4 2 -22.4 V-5 Z" fill="url(#gap)" stroke="url(#gap)" stroke-width="5.6" stroke-linejoin="round"/>
+    <g fill="#14256e" stroke="#14256e" stroke-linejoin="round" fill-opacity="0.04" stroke-opacity="0.04" transform="translate(1.4 0.4)">
+      <path d="M0 0 L-2 -5 V-22.4 Q-7.5 -22.4 -12.2 -22.9 Q-13.4 -23.1 -12.8 -24.2 C-11.4 -26.8 -9.6 -28.8 -7.4 -30.2 L-6.4 -39.2 C-9 -40 -10.2 -42 -9.9 -44 C-9.4 -47.2 -5 -47.8 0 -47.8 C5 -47.8 9.4 -47.2 9.9 -44 C10.2 -42 9 -40 6.4 -39.2 L7.4 -30.2 C9.6 -28.8 11.4 -26.8 12.8 -24.2 Q13.4 -23.1 12.2 -22.9 Q7.5 -22.4 2 -22.4 V-5 Z" stroke-width="3.4"/>
+      <path d="M0 0 L-2 -5 V-22.4 Q-7.5 -22.4 -12.2 -22.9 Q-13.4 -23.1 -12.8 -24.2 C-11.4 -26.8 -9.6 -28.8 -7.4 -30.2 L-6.4 -39.2 C-9 -40 -10.2 -42 -9.9 -44 C-9.4 -47.2 -5 -47.8 0 -47.8 C5 -47.8 9.4 -47.2 9.9 -44 C10.2 -42 9 -40 6.4 -39.2 L7.4 -30.2 C9.6 -28.8 11.4 -26.8 12.8 -24.2 Q13.4 -23.1 12.2 -22.9 Q7.5 -22.4 2 -22.4 V-5 Z" stroke-width="2.6"/>
+      <path d="M0 0 L-2 -5 V-22.4 Q-7.5 -22.4 -12.2 -22.9 Q-13.4 -23.1 -12.8 -24.2 C-11.4 -26.8 -9.6 -28.8 -7.4 -30.2 L-6.4 -39.2 C-9 -40 -10.2 -42 -9.9 -44 C-9.4 -47.2 -5 -47.8 0 -47.8 C5 -47.8 9.4 -47.2 9.9 -44 C10.2 -42 9 -40 6.4 -39.2 L7.4 -30.2 C9.6 -28.8 11.4 -26.8 12.8 -24.2 Q13.4 -23.1 12.2 -22.9 Q7.5 -22.4 2 -22.4 V-5 Z" stroke-width="1.8"/>
+      <path d="M0 0 L-2 -5 V-22.4 Q-7.5 -22.4 -12.2 -22.9 Q-13.4 -23.1 -12.8 -24.2 C-11.4 -26.8 -9.6 -28.8 -7.4 -30.2 L-6.4 -39.2 C-9 -40 -10.2 -42 -9.9 -44 C-9.4 -47.2 -5 -47.8 0 -47.8 C5 -47.8 9.4 -47.2 9.9 -44 C10.2 -42 9 -40 6.4 -39.2 L7.4 -30.2 C9.6 -28.8 11.4 -26.8 12.8 -24.2 Q13.4 -23.1 12.2 -22.9 Q7.5 -22.4 2 -22.4 V-5 Z" stroke-width="1"/>
+      <path d="M0 0 L-2 -5 V-22.4 Q-7.5 -22.4 -12.2 -22.9 Q-13.4 -23.1 -12.8 -24.2 C-11.4 -26.8 -9.6 -28.8 -7.4 -30.2 L-6.4 -39.2 C-9 -40 -10.2 -42 -9.9 -44 C-9.4 -47.2 -5 -47.8 0 -47.8 C5 -47.8 9.4 -47.2 9.9 -44 C10.2 -42 9 -40 6.4 -39.2 L7.4 -30.2 C9.6 -28.8 11.4 -26.8 12.8 -24.2 Q13.4 -23.1 12.2 -22.9 Q7.5 -22.4 2 -22.4 V-5 Z" stroke-width="0.3"/>
+    </g>
+    <path d="M0 0 L-2 -5 V-24 H2 V-5 Z" fill="url(#needle)"/>
+    <path d="M-2 -22.4 Q-7.5 -22.4 -12.2 -22.9 Q-13.4 -23.1 -12.8 -24.2 C-11.4 -26.8 -9.6 -28.8 -7.4 -30.2 Q0 -28 7.4 -30.2 C9.6 -28.8 11.4 -26.8 12.8 -24.2 Q13.4 -23.1 12.2 -22.9 Q7.5 -22.4 2 -22.4 Z" fill="url(#flange)"/>
+    <path d="M-6.4 -41 L-7.4 -30.2 Q0 -27.6 7.4 -30.2 L6.4 -41 Z" fill="url(#neck)"/>
+    <path d="M-6.5 -39.4 Q0 -36.2 6.5 -39.4 L6.4 -41 H-6.4 Z" fill="#7f90b8" fill-opacity="0.4"/>
+    <path d="M-9.9 -44 C-9.4 -47.2 -5 -47.8 0 -47.8 C5 -47.8 9.4 -47.2 9.9 -44 C10.3 -40.4 5 -38.4 0 -38.4 C-5 -38.4 -10.3 -40.4 -9.9 -44 Z" fill="url(#head)"/>
+    <ellipse cx="0" cy="-45.2" rx="8" ry="2.5" fill="#ffffff" fill-opacity="0.55"/>
   </g>
 </svg>

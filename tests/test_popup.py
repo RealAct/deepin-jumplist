@@ -16,6 +16,9 @@ def app():
 
 @pytest.fixture
 def env(tmp_path, monkeypatch):
+    from deepin_jumplist import recent
+
+    monkeypatch.setattr(recent, "IS_MAC", False)  # read the xbel file on every system
     for var, sub in (("HOME", ""), ("XDG_DATA_HOME", "data"), ("XDG_CONFIG_HOME", "config"), ("XDG_CACHE_HOME", "cache")):
         d = tmp_path / sub
         d.mkdir(exist_ok=True)
@@ -70,3 +73,76 @@ def test_recent_folders_section(app, env):
     popup._remove_recent(str(env / "Docs"))
     assert [r.path for r in popup.rows] == [str(env / "Docs" / "a.txt")]
     i18n.set_language(None)
+
+
+def test_mac_menu_translator_leaves_other_texts_alone(app):
+    from PyQt5.QtCore import QCoreApplication
+
+    from deepin_jumplist import i18n
+    from deepin_jumplist.macos import app_menu_translator
+
+    i18n.set_language("es")
+    translator = app_menu_translator(app)
+    app.installTranslator(translator)
+    try:
+        assert QCoreApplication.translate("MAC_APPLICATION_MENU", "Hide Others") == "Ocultar otros"
+        assert QCoreApplication.translate("QPlatformTheme", "Save") == "Save"
+    finally:
+        app.removeTranslator(translator)
+        i18n.set_language(None)
+
+
+def test_options_fits_its_longest_label(app, env):
+    from PyQt5.QtWidgets import QCheckBox
+
+    from deepin_jumplist import i18n
+    from deepin_jumplist.config import Config
+    from deepin_jumplist.dialogs import OptionsDialog
+
+    i18n.set_language("es")
+    dialog = OptionsDialog(Config(), lambda: None)
+    dialog.show()
+    app.processEvents()
+    for box in dialog.findChildren(QCheckBox):
+        if box.isVisible():
+            assert box.mapTo(dialog, box.rect().topRight()).x() <= dialog.width() - 16
+    dialog.close()
+    i18n.set_language(None)
+
+
+@pytest.mark.parametrize("mac", [True, False])
+def test_menu_bar_option_is_only_offered_on_macos(app, env, monkeypatch, mac):
+    from deepin_jumplist import dialogs
+    from deepin_jumplist.config import Config
+
+    monkeypatch.setattr(dialogs, "IS_MAC", mac)
+    monkeypatch.setattr(dialogs, "set_autostart", lambda enabled: None)
+    changes = []
+    dialog = dialogs.OptionsDialog(Config(), lambda: changes.append(1))
+    dialog.show()
+    assert dialog.menu_bar_icon.isVisible() is mac
+    assert dialog.menu_bar_icon.isChecked()  # shown unless turned off
+    dialog.menu_bar_icon.setChecked(False)
+    dialog._save()
+    assert changes == [1]
+    assert Config()["show_menu_bar_icon"] is False
+
+
+@pytest.mark.parametrize("mac, wanted, visible", [(True, True, True), (True, False, False), (False, False, True)])
+def test_tray_icon_follows_the_menu_bar_option(monkeypatch, mac, wanted, visible):
+    from types import SimpleNamespace
+
+    from deepin_jumplist import app as app_module
+
+    monkeypatch.setattr(app_module, "IS_MAC", mac)
+    shown = []
+    jl = SimpleNamespace(tray=SimpleNamespace(setVisible=shown.append), config={"show_menu_bar_icon": wanted})
+    app_module.JumpListApp._update_tray_visibility(jl)
+    assert shown == [visible]
+
+
+def test_logos_load(app):
+    from deepin_jumplist.icons import app_icon, realact_logo
+
+    assert not app_icon().pixmap(64, 64).isNull()
+    assert realact_logo(96, 2.0).height() == 192

@@ -1,7 +1,7 @@
 # Deepin Jumplist
 
 A Windows 11 style jump list for the Deepin Desktop Environment and other
-Debian based Linux distributions.
+Debian based Linux distributions, and for the macOS Dock ([macOS version](#macos)).
 
 Click the app's icon on the dock and a rounded list pops up with your most
 recently opened files (photos, documents, text files, PDFs, spreadsheets,
@@ -29,7 +29,7 @@ default application.
   menu with *Show jump list*, *Options…*, *About* and *Exit*.
 - **Options window**: number of recent items (1 to 30), show or hide pinned
   items, show recent folders, light/dark/system appearance, start at login,
-  and *Clear recent*.
+  and *Clear recent*. On macOS it can also show or hide the menu bar icon.
 - **Rounded corners everywhere**: the jump list, the tray menu, the right-click
   menu, and the Options and About windows. When no compositor is running the
   corners are cut with a window mask instead of transparency.
@@ -72,10 +72,39 @@ removes it again.
 
 ```sh
 ./packaging/build-deb.sh
-sudo apt install ./dist/deepin-jumplist_1.1.1_all.deb
+sudo apt install ./dist/deepin-jumplist_1.2.0_all.deb
 ```
 
-### Put it on the dock
+### macOS
+
+Needs macOS 11 or later. One download covers Apple Silicon and Intel Macs.
+
+1. Download `deepin-jumplist_<version>_macos.dmg` from the
+   [releases page](https://github.com/RealAct/deepin-jumplist/releases), open
+   it and drag **Deepin Jumplist** to **Applications**.
+2. Open it. The app is not notarized by Apple, so the first time macOS blocks
+   it: go to **System Settings > Privacy & Security**, scroll down and click
+   **Open Anyway**.
+3. Right-click its Dock icon and choose **Options > Keep in Dock**.
+
+Clicking the Dock icon opens and closes the list. The menu bar icon does the
+same, and a right click on it shows *Options…*, *About* and *Quit*.
+To hide it, untick *Show icon in the menu bar* in Options. Options then stays
+available from the Dock icon's right-click menu.
+
+What differs from Linux:
+
+- Recent files come from Spotlight, which records when each file was last
+  opened. A file can take a few seconds to show up, and folders or disks
+  excluded from Spotlight never do. Files opened in the last 90 days count.
+- The language follows **System Settings > Language & Region**.
+- Settings and pins are stored in
+  `~/Library/Application Support/Deepin Jumplist/config.json`.
+
+To build the `.dmg` on a Mac, run `./packaging/macos/build-dmg.sh` with a
+universal Python 3.12 (the python.org installer).
+
+### Put it on the dock (Linux)
 
 Open the Launcher, find **Deepin Jumplist**, right-click it and choose
 **Send to dock** (on GNOME based desktops: *Add to Favorites*). From then on,
@@ -125,5 +154,6 @@ python3 -m pytest               # unit tests (no display needed)
 
 The code lives in `deepin_jumplist/`: `recent.py` (xbel parser), `config.py`
 (settings and pins), `popup.py` (the jump list), `dialogs.py` (Options and
-About), `theme.py` (colours and rounded-corner helpers) and `app.py`
-(single instance, tray icon).
+About), `theme.py` (colours and rounded-corner helpers), `app.py`
+(single instance, tray icon) and `macos.py` (Spotlight, Dock clicks and login
+item on macOS).

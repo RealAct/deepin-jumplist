@@ -7,6 +7,8 @@ import os
 from PyQt5.QtCore import QUrl
 from PyQt5.QtGui import QDesktopServices
 
+from .desktop import IS_MAC
+
 
 def open_path(path: str) -> bool:
     """Open with the user's default application (same as xdg-open)."""
@@ -17,7 +19,11 @@ def open_path(path: str) -> bool:
 
 def reveal_path(path: str) -> bool:
     """Show the file selected in the file manager (dde-file-manager, Nautilus,
-    Dolphin, Nemo... all implement org.freedesktop.FileManager1)."""
+    Dolphin, Nemo... all implement org.freedesktop.FileManager1; Finder on macOS)."""
+    if IS_MAC:
+        from .macos import reveal_in_finder
+
+        return reveal_in_finder(path)
     uri = QUrl.fromLocalFile(path).toString()
     try:
         from PyQt5.QtCore import QMetaType

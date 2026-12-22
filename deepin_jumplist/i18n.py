@@ -11,6 +11,8 @@ import locale
 import os
 from typing import Dict, Optional
 
+from .desktop import IS_MAC
+
 ES: Dict[str, str] = {
     # Jump list
     "Pinned": "Anclados",
@@ -32,6 +34,7 @@ ES: Dict[str, str] = {
     "Options…": "Opciones…",
     "About": "Acerca de",
     "Exit": "Salir",
+    "Quit": "Salir",
     # Options window
     "Close": "Cerrar",
     "Recent items to show": "Elementos recientes a mostrar",
@@ -44,6 +47,12 @@ ES: Dict[str, str] = {
     "Light": "Claro",
     "Dark": "Oscuro",
     "Start in the tray when I log in": "Iniciar en la bandeja al iniciar sesión",
+    "Start when I log in": "Abrir al iniciar sesión",
+    "Show icon in the menu bar": "Mostrar icono en la barra de menús",
+    "When this is off, use the Dock icon: click it to open the list, or\n"
+    "right-click it for Options.":
+        "Si está desactivado, usa el icono del Dock: haz clic para abrir la lista\n"
+        "o clic derecho para ver Opciones.",
     "Use the system tray menu (compatibility)": "Usar el menú de bandeja del sistema (compatibilidad)",
     "Turn on if right-clicking the tray icon shows nothing on your desktop.\n"
     "The menu is then drawn by the panel instead of this app.":
@@ -61,8 +70,20 @@ ES: Dict[str, str] = {
         "Una lista de accesos al estilo de Windows 11 para el dock de Deepin y otros "
         "escritorios basados en Debian. Haz clic en el icono del dock para acceder con "
         "un clic a tus archivos recientes y anclados.",
+    "A Windows 11 style jump list for the macOS Dock. Click the Dock icon for "
+    "one-click access to your recent and pinned files.":
+        "Una lista de accesos al estilo de Windows 11 para el Dock de macOS. Haz clic en "
+        "el icono del Dock para acceder con un clic a tus archivos recientes y anclados.",
     "Created by Eli Linares for {link}": "Creado por Eli Linares para {link}",
     "Created by Eli Linares": "Creado por Eli Linares",
+    # macOS application menu
+    "About %1": "Acerca de %1",
+    "Preferences...": "Ajustes…",
+    "Services": "Servicios",
+    "Hide %1": "Ocultar %1",
+    "Hide Others": "Ocultar otros",
+    "Show All": "Mostrar todo",
+    "Quit %1": "Salir de %1",
     # Desktop entries
     "Jump List": "Lista de accesos",
     "Quick access to your recent and pinned files": "Acceso rápido a tus archivos recientes y anclados",
@@ -76,7 +97,13 @@ _language: Optional[str] = None
 def detect_language() -> str:
     """Return the two-letter UI language from the usual POSIX variables
     (LANGUAGE, LC_ALL, LC_MESSAGES, LANG), as gettext does. Deepin sets these
-    from Control Center > Keyboard and Language."""
+    from Control Center > Keyboard and Language. macOS has its own setting."""
+    if IS_MAC:
+        from .macos import preferred_language
+
+        code = preferred_language().replace("_", "-").split("-")[0].lower()
+        if code:
+            return code
     for var in ("LANGUAGE", "LC_ALL", "LC_MESSAGES", "LANG"):
         value = os.environ.get(var, "")
         if not value:

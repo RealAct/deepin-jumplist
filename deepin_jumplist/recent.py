@@ -4,6 +4,8 @@ GTK, Qt/KDE (via KRecentDocument mirroring), LibreOffice, the Deepin file
 manager and most Deepin apps record opened files in
 ``$XDG_DATA_HOME/recently-used.xbel``.  This module parses that file without
 any Qt dependency so it can be unit tested in isolation.
+
+macOS has no such file; there the items come from Spotlight (see macos.py).
 """
 
 from __future__ import annotations
@@ -15,7 +17,10 @@ from datetime import datetime, timezone
 from typing import Iterable, List, Optional
 from urllib.parse import unquote, urlparse
 
+from .desktop import IS_MAC
+
 MIME_NS = "http://www.freedesktop.org/standards/shared-mime-info"
+PACKAGE_MIME = "application/x-macos-package"  # a document that is a folder on disk (macOS)
 
 
 @dataclass
@@ -97,6 +102,22 @@ def parse_xbel(source) -> List[RecentItem]:
     return sorted(items.values(), key=lambda i: i.timestamp, reverse=True)
 
 
+def _all_items(xbel_path: Optional[str]) -> List[RecentItem]:
+    if IS_MAC and xbel_path is None:
+        from .macos import recent_index
+
+        return recent_index.items()
+    return parse_xbel(xbel_path or default_xbel_path())
+
+
+def _is_folder(item: RecentItem) -> bool:
+    return item.mime_type != PACKAGE_MIME and os.path.isdir(item.path)
+
+
+def _is_document(item: RecentItem) -> bool:
+    return os.path.isfile(item.path) or (item.mime_type == PACKAGE_MIME and os.path.isdir(item.path))
+
+
 def load_recent(
     limit: int,
     exclude: Iterable[str] = (),
@@ -113,14 +134,14 @@ def load_recent(
     exclude = set(exclude)
     hidden = hidden or {}
     result: List[RecentItem] = []
-    for item in parse_xbel(xbel_path or default_xbel_path()):
+    for item in _all_items(xbel_path):
         if len(result) >= limit:
             break
         if item.path in exclude:
             continue
         if item.path in hidden and item.timestamp <= float(hidden[item.path]):
             continue
-        if os.path.isfile(item.path) or (include_folders and os.path.isdir(item.path)):
+        if _is_document(item) or (include_folders and _is_folder(item)):
             result.append(item)
     return result
 
@@ -142,12 +163,12 @@ def load_recent_folders(
     hidden = hidden or {}
     seen = set()
     result: List[RecentItem] = []
-    for item in parse_xbel(xbel_path or default_xbel_path()):
+    for item in _all_items(xbel_path):
         if len(result) >= limit:
             break
-        if os.path.isdir(item.path):
+        if _is_folder(item):
             folder = item.path.rstrip("/") or "/"
-        elif os.path.isfile(item.path):
+        elif _is_document(item):
             folder = os.path.dirname(item.path)
         else:
             continue

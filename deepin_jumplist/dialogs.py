@@ -40,9 +40,12 @@ from .theme import (
 
 class RoundedDialog(QDialog):
     """Frameless dialog with a painted rounded background, its own title bar
-    (drag to move) and a close button."""
+    (drag to move) and a close button. ``heading`` replaces the title in the
+    title bar and is centered."""
 
-    def __init__(self, title: str, theme_mode: str = "auto", parent: Optional[QWidget] = None):
+    def __init__(
+        self, title: str, theme_mode: str = "auto", parent: Optional[QWidget] = None, heading: Optional[str] = None
+    ):
         super().__init__(parent, Qt.Dialog | Qt.FramelessWindowHint | Qt.NoDropShadowWindowHint)
         self.setWindowTitle(title)
         self.setWindowIcon(app_icon())
@@ -60,8 +63,11 @@ class RoundedDialog(QDialog):
         icon = QLabel()
         icon.setPixmap(app_icon().pixmap(18, 18))
         bar.addWidget(icon)
-        label = QLabel(title)
+        label = QLabel(heading or title)
         label.setObjectName("titleLabel")
+        if heading:
+            icon.setFixedWidth(28)  # as wide as the close button, to center the heading
+            label.setAlignment(Qt.AlignCenter)
         bar.addWidget(label, 1)
         close = QToolButton()
         close.setObjectName("closeButton")
@@ -145,7 +151,7 @@ def _app_logo(size: int) -> QLabel:
 
 class OptionsDialog(RoundedDialog):
     def __init__(self, config: Config, on_changed: Callable[[], None], show_about: Callable[[], None], parent=None):
-        super().__init__(_("Options"), config["theme"], parent)
+        super().__init__(_("Options"), config["theme"], parent, heading=APP_NAME)
         self.config = config
         self.on_changed = on_changed
         self.setMinimumWidth(420)

@@ -144,6 +144,24 @@ def test_tray_icon_follows_its_option(monkeypatch, mac, wanted):
     assert shown == [wanted]
 
 
+def test_options_shows_the_app_name_centered(app, env):
+    from PyQt5.QtCore import Qt
+    from PyQt5.QtWidgets import QLabel
+
+    from deepin_jumplist import APP_NAME
+    from deepin_jumplist.config import Config
+    from deepin_jumplist.dialogs import OptionsDialog
+
+    dialog = OptionsDialog(Config(), lambda: None, lambda: None)
+    dialog.show()
+    app.processEvents()
+    label = dialog.findChild(QLabel, "titleLabel")
+    assert label.text() == APP_NAME
+    assert label.alignment() == Qt.AlignCenter
+    assert abs(label.geometry().center().x() - dialog.rect().center().x()) <= 1
+    dialog.close()
+
+
 def test_options_about_button(app, env):
     from PyQt5.QtWidgets import QPushButton
 

@@ -42,6 +42,8 @@ ES: Dict[str, str] = {
     "Show pinned items": "Mostrar elementos anclados",
     "Show recent folders": "Mostrar carpetas recientes",
     "Recent folders": "Carpetas recientes",
+    "Show icons in the list headers": "Mostrar iconos en los encabezados de la lista",
+    "Show list headers in capital letters": "Mostrar los encabezados en mayúsculas",
     "Appearance": "Apariencia",
     "Follow system": "Según el sistema",
     "Light": "Claro",

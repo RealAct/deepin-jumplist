@@ -29,8 +29,10 @@ default application.
   Options to show it. Left click toggles the jump list, right click opens a menu
   with *Show jump list*, *Options…*, *About* and *Exit*. While the option is
   off, there is no icon in the tray.
-- **Options window**: number of recent items (1 to 30), show or hide pinned
-  items, show recent folders, light/dark/system appearance, start at login,
+- **Options window**: number of recent items (1 to 30, 5 by default), show or hide pinned
+  items, show recent folders, show or hide the icons in the list headers
+  (*Pinned*, *Recent*, *Recent folders*), show those headers in capital letters
+  or not, light/dark/system appearance, start at login,
   *Clear recent*, and a button that opens *About*. On macOS it can also show or
   hide the menu bar icon.
 - **Rounded corners everywhere**: the jump list, the macOS menu bar menu, the
@@ -75,7 +77,7 @@ removes it again.
 
 ```sh
 ./packaging/build-deb.sh
-sudo apt install ./dist/deepin-jumplist_1.3.0_all.deb
+sudo apt install ./dist/deepin-jumplist_1.4.0_all.deb
 ```
 
 ### macOS

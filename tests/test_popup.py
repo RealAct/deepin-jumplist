@@ -75,6 +75,54 @@ def test_recent_folders_section(app, env):
     i18n.set_language(None)
 
 
+@pytest.mark.parametrize(
+    "lang, plain", [("en", ["Pinned", "Recent", "Recent folders"]), ("es", ["Anclados", "Recientes", "Carpetas recientes"])]
+)
+def test_section_headers_follow_their_options(app, env, lang, plain):
+    from deepin_jumplist import i18n
+    from deepin_jumplist.config import Config
+    from deepin_jumplist.popup import JumpListPopup, SectionHeader
+
+    i18n.set_language(lang)
+    pinned = env / "Docs" / "b.txt"
+    pinned.write_text("x")
+    cfg = Config()
+    cfg["include_folders"] = True
+    cfg.pin(str(pinned))
+    popup = JumpListPopup(cfg, lambda: None)
+
+    def headers():
+        popup.rebuild()
+        return popup.scroll.widget().findChildren(SectionHeader)
+
+    shown = headers()  # both options start on
+    assert [h.text_label.text() for h in shown] == [t.upper() for t in plain]
+    assert all(not h.icon_label.pixmap().isNull() for h in shown)
+    shown[0].text_label.ensurePolished()
+    assert shown[0].text_label.font().bold()
+
+    cfg["header_caps"] = False
+    cfg["header_icons"] = False
+    shown = headers()
+    assert [h.text_label.text() for h in shown] == plain
+    assert all(h.icon_label is None for h in shown)
+    i18n.set_language(None)
+
+
+@pytest.mark.parametrize("key", ["header_icons", "header_caps"])
+def test_header_options_are_saved(app, env, monkeypatch, key):
+    from deepin_jumplist import dialogs
+    from deepin_jumplist.config import Config
+
+    monkeypatch.setattr(dialogs, "set_autostart", lambda enabled: None)
+    dialog = dialogs.OptionsDialog(Config(), lambda: None, lambda: None)
+    assert dialog.header_icons.isChecked() and dialog.header_caps.isChecked()
+    getattr(dialog, key).setChecked(False)
+    dialog._save()
+    saved = Config()
+    assert {k: saved[k] for k in ("header_icons", "header_caps")} == {"header_icons": True, "header_caps": True, key: False}
+
+
 def test_mac_menu_translator_leaves_other_texts_alone(app):
     from PyQt5.QtCore import QCoreApplication
 

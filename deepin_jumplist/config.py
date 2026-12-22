@@ -17,9 +17,11 @@ MIN_ITEMS = 1
 MAX_ITEMS = 30
 
 DEFAULTS: Dict[str, Any] = {
-    "max_items": 10,
+    "max_items": 5,
     "show_pinned": True,
     "include_folders": False,
+    "header_icons": True,  # pin, clock and folder in front of the section headers
+    "header_caps": True,  # section headers in capital letters
     "theme": "auto",  # auto | light | dark
     "start_at_login": False,
     "native_tray_menu": False,  # Linux: show the tray icon, with a menu drawn by the panel

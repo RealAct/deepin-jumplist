@@ -132,6 +132,54 @@ def pin_pixmap(color: QColor, filled: bool, size: int = 16, dpr: float = 1.0) ->
     return pm
 
 
+def filled_pin_pixmap(color: QColor, size: int = 16, dpr: float = 1.0) -> QPixmap:
+    return pin_pixmap(color, True, size, dpr)
+
+
+def clock_pixmap(color: QColor, size: int = 16, dpr: float = 1.0) -> QPixmap:
+    pm = QPixmap(QSize(int(size * dpr), int(size * dpr)))
+    pm.setDevicePixelRatio(dpr)
+    pm.fill(Qt.transparent)
+    p = QPainter(pm)
+    p.setRenderHint(QPainter.Antialiasing)
+    p.scale(size / 16.0, size / 16.0)
+    pen = QPen(color, 1.5)
+    pen.setJoinStyle(Qt.RoundJoin)
+    pen.setCapStyle(Qt.RoundCap)
+    p.setPen(pen)
+    p.drawEllipse(QPointF(8, 8), 6.2, 6.2)
+    hands = QPainterPath()
+    hands.moveTo(8, 4.6)
+    hands.lineTo(8, 8.2)
+    hands.lineTo(10.4, 9.6)
+    p.drawPath(hands)
+    p.end()
+    return pm
+
+
+def folder_pixmap(color: QColor, size: int = 16, dpr: float = 1.0) -> QPixmap:
+    pm = QPixmap(QSize(int(size * dpr), int(size * dpr)))
+    pm.setDevicePixelRatio(dpr)
+    pm.fill(Qt.transparent)
+    p = QPainter(pm)
+    p.setRenderHint(QPainter.Antialiasing)
+    p.scale(size / 16.0, size / 16.0)
+    pen = QPen(color, 1.5)
+    pen.setJoinStyle(Qt.RoundJoin)
+    p.setPen(pen)
+    folder = QPainterPath()
+    folder.moveTo(1.8, 12.8)
+    folder.lineTo(1.8, 3.2)
+    folder.lineTo(6.2, 3.2)
+    folder.lineTo(7.8, 5.2)
+    folder.lineTo(14.2, 5.2)
+    folder.lineTo(14.2, 12.8)
+    folder.closeSubpath()
+    p.drawPath(folder)
+    p.end()
+    return pm
+
+
 def gear_pixmap(color: QColor, size: int = 16, dpr: float = 1.0) -> QPixmap:
     pm = QPixmap(QSize(int(size * dpr), int(size * dpr)))
     pm.setDevicePixelRatio(dpr)

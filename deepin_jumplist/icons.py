@@ -12,6 +12,7 @@ from PyQt5.QtCore import QMimeDatabase
 from PyQt5.QtWidgets import QFileIconProvider
 
 from . import APP_ID
+from .desktop import IS_MAC
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
 _CANDIDATES = [
@@ -27,6 +28,28 @@ def app_icon() -> QIcon:
         if os.path.exists(path):
             return QIcon.fromTheme(APP_ID, QIcon(path))
     return QIcon.fromTheme(APP_ID, QIcon.fromTheme("document-open-recent"))
+
+
+def menu_bar_icon() -> QIcon:
+    """Single-colour list glyph; macOS tints it for light and dark menu bars."""
+    icon = QIcon()
+    for scale in (1, 2):
+        pm = QPixmap(18 * scale, 18 * scale)
+        pm.setDevicePixelRatio(scale)
+        pm.fill(Qt.transparent)
+        p = QPainter(pm)
+        p.setRenderHint(QPainter.Antialiasing)
+        p.setPen(QPen(Qt.black, 1.4))
+        p.drawRoundedRect(QRectF(2.2, 2.2, 13.6, 13.6), 3.6, 3.6)
+        p.setPen(Qt.NoPen)
+        p.setBrush(Qt.black)
+        for y in (5.6, 9.0, 12.4):
+            p.drawEllipse(QPointF(5.6, y), 0.9, 0.9)
+            p.drawRoundedRect(QRectF(7.7, y - 0.65, 5.2, 1.3), 0.65, 0.65)
+        p.end()
+        icon.addPixmap(pm)
+    icon.setIsMask(True)
+    return icon
 
 
 def _thumbnail_for(path: str) -> str | None:
@@ -46,6 +69,10 @@ def _icon_for(path: str, mtime: float) -> QIcon:
     if _mime_db is None:
         _mime_db = QMimeDatabase()
         _provider = QFileIconProvider()
+    if IS_MAC:
+        # The Finder icon. Looking inside the file (as below) would make macOS
+        # ask for permission to read Desktop, Documents and Downloads.
+        return _provider.icon(QFileInfo(path))
     mime = _mime_db.mimeTypeForFile(path)
     if mime.name().startswith("image/"):
         thumb = _thumbnail_for(path)

@@ -1,4 +1,4 @@
-name: Build .deb release
+name: Build release
 
 on:
   workflow_dispatch:
@@ -9,7 +9,11 @@ permissions:
   contents: write
 
 jobs:
+  macos:
+    uses: ./.github/workflows/macos.yml
+
   deb:
+    needs: macos
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -22,6 +26,11 @@ jobs:
       - name: Build .deb
         run: ./packaging/build-deb.sh
 
+      - uses: actions/download-artifact@v4
+        with:
+          name: macos-dmg
+          path: dist
+
       - name: Publish GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -29,10 +38,13 @@ jobs:
           VERSION="$(sed -n 's/^VERSION = "\(.*\)"/\1/p' deepin_jumplist/__init__.py)"
           TAG="v$VERSION"
           DEB="dist/deepin-jumplist_${VERSION}_all.deb"
+          DMG="dist/deepin-jumplist_${VERSION}_macos.dmg"
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" "$DEB" --clobber
+            gh release upload "$TAG" "$DEB" "$DMG" --clobber
           else
-            gh release create "$TAG" "$DEB" --target "$GITHUB_SHA" \
+            gh release create "$TAG" "$DEB" "$DMG" --target "$GITHUB_SHA" \
               --title "Deepin Jumplist $VERSION" \
-              --notes "Install with \`sudo apt install ./deepin-jumplist_${VERSION}_all.deb\`, then open the Launcher, right-click Deepin Jumplist and choose Send to dock. Needs python3-pyqt5 (pulled in automatically by apt)."
+              --notes "**Linux:** install with \`sudo apt install ./deepin-jumplist_${VERSION}_all.deb\`, then open the Launcher, right-click Deepin Jumplist and choose Send to dock. Needs python3-pyqt5 (pulled in automatically by apt).
+
+          **macOS 11 or later:** open deepin-jumplist_${VERSION}_macos.dmg and drag Deepin Jumplist to Applications. The first time, allow it in System Settings > Privacy & Security > Open Anyway."
           fi

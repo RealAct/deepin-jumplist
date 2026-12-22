@@ -13,6 +13,7 @@ from PyQt5.QtWidgets import (
     QFrame,
     QHBoxLayout,
     QLabel,
+    QLayout,
     QPushButton,
     QSpinBox,
     QTabWidget,
@@ -23,6 +24,7 @@ from PyQt5.QtWidgets import (
 
 from . import APP_NAME, VERSION
 from .config import MAX_ITEMS, MIN_ITEMS, Config, set_autostart
+from .desktop import IS_MAC
 from .icons import app_icon
 from .i18n import _
 from .recent import load_recent, load_recent_folders
@@ -84,10 +86,16 @@ class RoundedDialog(QDialog):
         self.ensurePolished()
         for w in self.findChildren(QWidget):
             w.ensurePolished()
+            # Lay out like on Linux: the macOS style would let widgets stick
+            # out of their cells to make room for native focus rings.
+            w.setAttribute(Qt.WA_LayoutUsesWidgetRect, True)
         # Styled check boxes under-report their width (the custom indicator
         # and spacing are not counted), which clipped longer translations.
         for box in self.findChildren(QCheckBox):
             box.setMinimumWidth(box.fontMetrics().horizontalAdvance(box.text()) + 40)
+        # The nested form layout still caches the old widths at this point.
+        for layout in self.findChildren(QLayout):
+            layout.invalidate()
         self.resize(self.sizeHint())  # adjustSize() caps at 2/3 of the screen
         for label in self.findChildren(QLabel):
             if label.wordWrap() and label.width() > 0:
@@ -139,6 +147,8 @@ class OptionsDialog(RoundedDialog):
         form.setHorizontalSpacing(16)
         form.setVerticalSpacing(12)
         form.setLabelAlignment(Qt.AlignLeft | Qt.AlignVCenter)
+        form.setFormAlignment(Qt.AlignLeft | Qt.AlignTop)
+        form.setFieldGrowthPolicy(QFormLayout.AllNonFixedFieldsGrow)
 
         self.max_items = QSpinBox()
         self.max_items.setRange(MIN_ITEMS, MAX_ITEMS)
@@ -161,11 +171,13 @@ class OptionsDialog(RoundedDialog):
         self.theme.setCurrentIndex(max(0, self.theme.findData(config["theme"])))
         form.addRow(_("Appearance"), self.theme)
 
-        self.start_at_login = QCheckBox(_("Start in the tray when I log in"))
+        self.start_at_login = QCheckBox(
+            _("Start in the menu bar when I log in") if IS_MAC else _("Start in the tray when I log in")
+        )
         self.start_at_login.setChecked(config["start_at_login"])
         form.addRow("", self.start_at_login)
 
-        self.native_menu = QCheckBox(_("Use the system tray menu (compatibility)"))
+        self.native_menu = QCheckBox(_("Use the system tray menu (compatibility)"), self)
         self.native_menu.setToolTip(
             _(
                 "Turn on if right-clicking the tray icon shows nothing on your desktop.\n"
@@ -173,7 +185,10 @@ class OptionsDialog(RoundedDialog):
             )
         )
         self.native_menu.setChecked(config["native_tray_menu"])
-        form.addRow("", self.native_menu)
+        if IS_MAC:
+            self.native_menu.hide()  # the menu bar never replaces our menu
+        else:
+            form.addRow("", self.native_menu)
         self.body.addLayout(form)
 
         self.body.addWidget(_separator())
@@ -288,6 +303,11 @@ class AboutDialog(RoundedDialog):
         lay.addWidget(
             _centered_label(
                 _(
+                    "A Windows 11 style jump list for the macOS Dock. Click the Dock icon for "
+                    "one-click access to your recent and pinned files."
+                )
+                if IS_MAC
+                else _(
                     "A Windows 11 style jump list for the Deepin dock and other Debian based "
                     "desktops. Click the dock icon for one-click access to your recent and pinned files."
                 ),

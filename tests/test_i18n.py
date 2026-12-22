@@ -7,7 +7,8 @@ from deepin_jumplist import i18n
 
 
 @pytest.fixture(autouse=True)
-def reset_language():
+def reset_language(monkeypatch):
+    monkeypatch.setattr(i18n, "IS_MAC", False)  # test the POSIX variables on every system
     yield
     i18n.set_language(None)
 
@@ -29,6 +30,16 @@ def test_detect_language(monkeypatch, env, expected):
         monkeypatch.delenv(var, raising=False)
     for k, v in env.items():
         monkeypatch.setenv(k, v)
+    assert i18n.detect_language() == expected
+
+
+@pytest.mark.parametrize("preferred, expected", [("es-MX", "es"), ("es", "es"), ("en-US", "en"), ("", "fr")])
+def test_detect_language_on_macos(monkeypatch, preferred, expected):
+    from deepin_jumplist import macos
+
+    monkeypatch.setattr(i18n, "IS_MAC", True)
+    monkeypatch.setattr(macos, "preferred_language", lambda: preferred)
+    monkeypatch.setenv("LANGUAGE", "fr")
     assert i18n.detect_language() == expected
 
 

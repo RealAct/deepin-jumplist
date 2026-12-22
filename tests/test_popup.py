@@ -16,6 +16,9 @@ def app():
 
 @pytest.fixture
 def env(tmp_path, monkeypatch):
+    from deepin_jumplist import recent
+
+    monkeypatch.setattr(recent, "IS_MAC", False)  # read the xbel file on every system
     for var, sub in (("HOME", ""), ("XDG_DATA_HOME", "data"), ("XDG_CONFIG_HOME", "config"), ("XDG_CACHE_HOME", "cache")):
         d = tmp_path / sub
         d.mkdir(exist_ok=True)
@@ -69,4 +72,39 @@ def test_recent_folders_section(app, env):
 
     popup._remove_recent(str(env / "Docs"))
     assert [r.path for r in popup.rows] == [str(env / "Docs" / "a.txt")]
+    i18n.set_language(None)
+
+
+def test_mac_menu_translator_leaves_other_texts_alone(app):
+    from PyQt5.QtCore import QCoreApplication
+
+    from deepin_jumplist import i18n
+    from deepin_jumplist.macos import app_menu_translator
+
+    i18n.set_language("es")
+    translator = app_menu_translator(app)
+    app.installTranslator(translator)
+    try:
+        assert QCoreApplication.translate("MAC_APPLICATION_MENU", "Hide Others") == "Ocultar otros"
+        assert QCoreApplication.translate("QPlatformTheme", "Save") == "Save"
+    finally:
+        app.removeTranslator(translator)
+        i18n.set_language(None)
+
+
+def test_options_fits_its_longest_label(app, env):
+    from PyQt5.QtWidgets import QCheckBox
+
+    from deepin_jumplist import i18n
+    from deepin_jumplist.config import Config
+    from deepin_jumplist.dialogs import OptionsDialog
+
+    i18n.set_language("es")
+    dialog = OptionsDialog(Config(), lambda: None)
+    dialog.show()
+    app.processEvents()
+    for box in dialog.findChildren(QCheckBox):
+        if box.isVisible():
+            assert box.mapTo(dialog, box.rect().topRight()).x() <= dialog.width() - 16
+    dialog.close()
     i18n.set_language(None)

@@ -1,0 +1,93 @@
+name: Build macOS .dmg
+
+on:
+  workflow_dispatch:
+  workflow_call:
+  pull_request:
+    paths:
+      - "deepin_jumplist/**"
+      - "packaging/macos/**"
+      - "tests/**"
+      - ".github/workflows/macos.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: macos-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  dmg:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run unit tests
+        run: |
+          python3 -m venv "$RUNNER_TEMP/tests"
+          "$RUNNER_TEMP/tests/bin/pip" install --quiet pytest -r packaging/macos/requirements.txt
+          QT_QPA_PLATFORM=offscreen "$RUNNER_TEMP/tests/bin/python" -m pytest -q tests
+
+      - name: Build .dmg
+        run: ./packaging/macos/build-dmg.sh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos-dmg
+          path: dist/*.dmg
+          if-no-files-found: error
+
+  smoke-test:
+    needs: dmg
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: macos-26, language: en }
+          - { runner: macos-15-intel, language: es }
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@v4
+        with:
+          name: macos-dmg
+          path: dist
+
+      - name: Install the app from the .dmg
+        run: |
+          hdiutil attach -nobrowse -mountpoint "$RUNNER_TEMP/dmg" dist/*.dmg
+          ditto "$RUNNER_TEMP/dmg/Deepin Jumplist.app" "/Applications/Deepin Jumplist.app"
+          hdiutil detach "$RUNNER_TEMP/dmg"
+
+      - name: Prepare recent files and language
+        run: |
+          sudo mdutil -i on / || true
+          mkdir -p ~/Documents/Informes && cd ~/Documents
+          echo hello > "Meeting notes.txt"; echo a,b > Informes/Budget.csv; echo x > "Año nuevo.txt"
+          for f in "Meeting notes.txt" Informes/Budget.csv "Año nuevo.txt"; do open -a TextEdit "$f"; sleep 3; done
+          osascript -e 'quit app "TextEdit"' || true
+          if [ "${{ matrix.language }}" = es ]; then
+            defaults write -g AppleLanguages -array es-MX en-US
+            defaults write -g AppleInterfaceStyle Dark
+          fi
+          sleep 20
+          mdfind -attr kMDItemLastUsedDate -attr kMDItemContentType 'kMDItemLastUsedDate >= $time.today(-90)' | head -40
+
+      - name: Run the app
+        run: |
+          python3 -m venv "$RUNNER_TEMP/smoke"
+          "$RUNNER_TEMP/smoke/bin/pip" install --quiet pyobjc-framework-Quartz==13.1
+          "$RUNNER_TEMP/smoke/bin/python" packaging/macos/smoke_test.py "/Applications/Deepin Jumplist.app" screenshots
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots-${{ matrix.runner }}
+          path: screenshots

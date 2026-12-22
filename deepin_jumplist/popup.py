@@ -24,6 +24,7 @@ from PyQt5.QtWidgets import (
 from . import APP_NAME
 from .actions import open_path, reveal_path
 from .config import Config
+from .desktop import IS_MAC
 from .i18n import _
 from .icons import app_icon, file_icon, gear_pixmap, pin_pixmap, plus_pixmap
 from .recent import RecentItem, load_recent, load_recent_folders
@@ -187,6 +188,8 @@ class ItemRow(QWidget):
 class JumpListPopup(QWidget):
     """Frameless, rounded popup listing pinned and recent files."""
 
+    recent_changed = pyqtSignal()  # emitted from the Spotlight thread on macOS
+
     def __init__(self, config: Config, show_options: Callable[[], None]):
         super().__init__(None, Qt.Popup | Qt.FramelessWindowHint | Qt.NoDropShadowWindowHint)
         self.config = config
@@ -235,6 +238,7 @@ class JumpListPopup(QWidget):
         outer.addLayout(footer)
 
         self.apply_theme()
+        self.recent_changed.connect(self._on_recent_changed)
 
     # -- theme ---------------------------------------------------------------
     def apply_theme(self) -> None:
@@ -363,9 +367,25 @@ class JumpListPopup(QWidget):
         self.rebuild()
         self.position_near(self._anchor)
         self.show()
+        if IS_MAC:
+            from .macos import activate_app
+
+            activate_app()
+            self.refresh_recent()
         self.raise_()
         self.activateWindow()
         self.setFocus()  # rows highlight only once the arrow keys are used
+
+    def refresh_recent(self) -> None:
+        """Bring the cached Spotlight results up to date (macOS)."""
+        from .macos import recent_index
+
+        recent_index.refresh(self.recent_changed.emit)
+
+    def _on_recent_changed(self) -> None:
+        # Don't swap the rows under an open context menu.
+        if self.isVisible() and QApplication.activePopupWidget() in (self, None):
+            self._refresh_in_place()
 
     def toggle(self, anchor: Optional[QPoint] = None) -> None:
         if self.isVisible():
@@ -389,6 +409,10 @@ class JumpListPopup(QWidget):
         key = event.key()
         if key == Qt.Key_Escape:
             self.hide()
+            if IS_MAC and QApplication.activeWindow() is None:
+                from .macos import return_focus
+
+                return_focus()
             return
         if key in (Qt.Key_Down, Qt.Key_Up) and self.rows:
             focused = self.focusWidget()

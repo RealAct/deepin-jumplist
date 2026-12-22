@@ -4,6 +4,9 @@ Clicking the dock icon runs the .desktop Exec line, which starts a new process
 each time. That process hands its command to the already running instance over
 a local socket and exits immediately, so the popup appears without the cost of
 starting a second Qt GUI.
+
+On macOS the Dock never starts a second process: it sends the running app a
+"reopen" event instead, which is handled as the same toggle command.
 """
 
 from __future__ import annotations
@@ -14,6 +17,7 @@ import sys
 import time
 
 from . import APP_ID, APP_NAME, VERSION
+from .desktop import IS_MAC
 from .i18n import _
 
 
@@ -41,6 +45,12 @@ def parse_args(argv):
     group.add_argument("--about", action="store_true", help="open the About window")
     group.add_argument("--quit", action="store_true", help="quit the running instance")
     parser.add_argument("--version", action="version", version=f"{APP_NAME} {VERSION}")
+    if IS_MAC:
+        # macOS settings can be overridden per launch, e.g. -AppleLanguages "(es)".
+        args, unknown = parser.parse_known_args(argv)
+        if any(a.startswith("--") for a in unknown):
+            parser.error("unrecognized arguments: " + " ".join(unknown))
+        return args
     return parser.parse_args(argv)
 
 
@@ -77,7 +87,7 @@ class JumpListApp:
         from PyQt5.QtWidgets import QSystemTrayIcon
 
         from .config import Config
-        from .icons import app_icon
+        from .icons import app_icon, menu_bar_icon
         from .popup import JumpListPopup
 
         self.app = app
@@ -92,12 +102,45 @@ class JumpListApp:
             print(f"{APP_ID}: cannot listen on {SOCKET_NAME}: {self.server.errorString()}", file=sys.stderr)
         self.server.newConnection.connect(self._on_connection)
 
-        self.tray = QSystemTrayIcon(app_icon())
+        self.tray = QSystemTrayIcon(menu_bar_icon() if IS_MAC else app_icon())
         self.tray.setToolTip(APP_NAME)
         self.tray.activated.connect(self._on_tray_activated)
         self.menu = None
         self._build_tray_menu()
         self.tray.show()
+        if IS_MAC:
+            self._setup_macos()
+
+    # -- macOS ---------------------------------------------------------------
+    def _setup_macos(self) -> None:
+        from PyQt5.QtCore import QTimer
+        from PyQt5.QtWidgets import QAction, QMenu, QMenuBar
+
+        from .macos import app_menu_translator, on_dock_click
+
+        self.translator = app_menu_translator(self.app)
+        self.app.installTranslator(self.translator)
+        self.menu_bar = QMenuBar()
+        menu = self.menu_bar.addMenu(APP_NAME)
+        about = menu.addAction(_("About"), self.show_about)
+        about.setMenuRole(QAction.AboutRole)
+        options = menu.addAction(_("Options…"), self.show_options)
+        options.setMenuRole(QAction.PreferencesRole)
+
+        self.dock_menu = QMenu()
+        self.dock_menu.addAction(_("Options…"), self.show_options)
+        self.dock_menu.addAction(_("About"), self.show_about)
+        self.dock_menu.setAsDockMenu()
+
+        self.app.applicationStateChanged.connect(self._on_app_state)
+        QTimer.singleShot(0, lambda: on_dock_click(lambda: self.handle("toggle", time.time())))
+        self.popup.refresh_recent()
+
+    def _on_app_state(self, state) -> None:
+        from PyQt5.QtCore import Qt
+
+        if state == Qt.ApplicationInactive and self.popup.isVisible():
+            self.popup.hide()
 
     # -- tray ----------------------------------------------------------------
     def _build_tray_menu(self) -> None:
@@ -109,7 +152,7 @@ class JumpListApp:
         self.menu.addAction(_("Options…"), self.show_options)
         self.menu.addAction(_("About"), self.show_about)
         self.menu.addSeparator()
-        self.menu.addAction(_("Exit"), self.quit)
+        self.menu.addAction(_("Quit") if IS_MAC else _("Exit"), self.quit)
         # By default we pop the rounded menu up ourselves on right click, so
         # the panel cannot replace it with its own square menu.
         self.tray.setContextMenu(self.menu if self.config["native_tray_menu"] else None)
@@ -121,7 +164,10 @@ class JumpListApp:
         if reason == QSystemTrayIcon.Context and not self.config["native_tray_menu"]:
             self.menu.popup(QCursor.pos())
         elif reason in (QSystemTrayIcon.Trigger, QSystemTrayIcon.DoubleClick):
-            self.popup.toggle()
+            if IS_MAC:
+                self.handle("toggle", time.time())  # the click may already have closed the list
+            else:
+                self.popup.toggle()
         elif reason == QSystemTrayIcon.MiddleClick:
             self.show_options()
 
@@ -231,7 +277,8 @@ def main(argv=None, started: float | None = None) -> int:
 
     from .icons import app_icon
 
-    app.setWindowIcon(app_icon())
+    if not IS_MAC:  # the .app bundle brings its own Dock icon
+        app.setWindowIcon(app_icon())
     jl = JumpListApp(app)
     app._jumplist = jl  # keep a reference
 

@@ -107,7 +107,7 @@ class JumpListApp:
         self.tray.activated.connect(self._on_tray_activated)
         self.menu = None
         self._build_tray_menu()
-        self.tray.show()
+        self._update_tray_visibility()
         if IS_MAC:
             self._setup_macos()
 
@@ -157,6 +157,10 @@ class JumpListApp:
         # the panel cannot replace it with its own square menu.
         self.tray.setContextMenu(self.menu if self.config["native_tray_menu"] else None)
 
+    def _update_tray_visibility(self) -> None:
+        # On macOS the Dock icon still opens the list and Options without it.
+        self.tray.setVisible(not IS_MAC or self.config["show_menu_bar_icon"])
+
     def _on_tray_activated(self, reason) -> None:
         from PyQt5.QtGui import QCursor
         from PyQt5.QtWidgets import QSystemTrayIcon
@@ -204,6 +208,7 @@ class JumpListApp:
 
     def settings_changed(self) -> None:
         self._build_tray_menu()
+        self._update_tray_visibility()
         self.popup.apply_theme()
         if self.popup.isVisible():
             self.popup.rebuild()

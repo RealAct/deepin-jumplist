@@ -8,7 +8,7 @@ recently opened files (photos, documents, text files, PDFs, spreadsheets,
 anything) plus the files you pinned. Click an entry and it opens in its
 default application.
 
-![Jump list, tray menu, Options and About in light and dark mode](docs/screenshot.png)
+![Jump list, tray menu and Options in light and dark mode](docs/screenshot.png)
 
 ## Features
 
@@ -29,7 +29,7 @@ default application.
   menu with *Show jump list*, *Options…*, *About* and *Exit*.
 - **Options window**: number of recent items (1 to 30), show or hide pinned
   items, show recent folders, light/dark/system appearance, start at login,
-  and *Clear recent*.
+  and *Clear recent*. On macOS it can also show or hide the menu bar icon.
 - **Rounded corners everywhere**: the jump list, the tray menu, the right-click
   menu, and the Options and About windows. When no compositor is running the
   corners are cut with a window mask instead of transparency.
@@ -42,7 +42,7 @@ default application.
   `LC_MESSAGES` or `LANG`), and in English otherwise. Translations live in
   `deepin_jumplist/i18n.py`.
 
-![About and Credits tabs, jump list and Options in English and Spanish](docs/screenshot-about-es.png)
+![Options, Credits and About in English (light) and Spanish (dark) on macOS](docs/screenshot-about-es.png)
 
 ## Install
 
@@ -72,7 +72,7 @@ removes it again.
 
 ```sh
 ./packaging/build-deb.sh
-sudo apt install ./dist/deepin-jumplist_1.1.1_all.deb
+sudo apt install ./dist/deepin-jumplist_1.2.0_all.deb
 ```
 
 ### macOS
@@ -89,6 +89,8 @@ Needs macOS 11 or later. One download covers Apple Silicon and Intel Macs.
 
 Clicking the Dock icon opens and closes the list. The menu bar icon does the
 same, and a right click on it shows *Options…*, *About* and *Quit*.
+To hide it, untick *Show icon in the menu bar* in Options. Options then stays
+available from the Dock icon's right-click menu.
 
 What differs from Linux:
 

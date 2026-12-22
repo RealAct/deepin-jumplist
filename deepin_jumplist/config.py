@@ -23,6 +23,7 @@ DEFAULTS: Dict[str, Any] = {
     "theme": "auto",  # auto | light | dark
     "start_at_login": False,
     "native_tray_menu": False,
+    "show_menu_bar_icon": True,  # macOS only
     "pinned": [],
     "hidden": {},
 }

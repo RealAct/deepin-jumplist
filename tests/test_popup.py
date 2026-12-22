@@ -108,3 +108,41 @@ def test_options_fits_its_longest_label(app, env):
             assert box.mapTo(dialog, box.rect().topRight()).x() <= dialog.width() - 16
     dialog.close()
     i18n.set_language(None)
+
+
+@pytest.mark.parametrize("mac", [True, False])
+def test_menu_bar_option_is_only_offered_on_macos(app, env, monkeypatch, mac):
+    from deepin_jumplist import dialogs
+    from deepin_jumplist.config import Config
+
+    monkeypatch.setattr(dialogs, "IS_MAC", mac)
+    monkeypatch.setattr(dialogs, "set_autostart", lambda enabled: None)
+    changes = []
+    dialog = dialogs.OptionsDialog(Config(), lambda: changes.append(1))
+    dialog.show()
+    assert dialog.menu_bar_icon.isVisible() is mac
+    assert dialog.menu_bar_icon.isChecked()  # shown unless turned off
+    dialog.menu_bar_icon.setChecked(False)
+    dialog._save()
+    assert changes == [1]
+    assert Config()["show_menu_bar_icon"] is False
+
+
+@pytest.mark.parametrize("mac, wanted, visible", [(True, True, True), (True, False, False), (False, False, True)])
+def test_tray_icon_follows_the_menu_bar_option(monkeypatch, mac, wanted, visible):
+    from types import SimpleNamespace
+
+    from deepin_jumplist import app as app_module
+
+    monkeypatch.setattr(app_module, "IS_MAC", mac)
+    shown = []
+    jl = SimpleNamespace(tray=SimpleNamespace(setVisible=shown.append), config={"show_menu_bar_icon": wanted})
+    app_module.JumpListApp._update_tray_visibility(jl)
+    assert shown == [visible]
+
+
+def test_logos_load(app):
+    from deepin_jumplist.icons import app_icon, realact_logo
+
+    assert not app_icon().pixmap(64, 64).isNull()
+    assert realact_logo(96, 2.0).height() == 192

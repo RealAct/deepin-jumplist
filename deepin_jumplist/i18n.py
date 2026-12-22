@@ -47,7 +47,12 @@ ES: Dict[str, str] = {
     "Light": "Claro",
     "Dark": "Oscuro",
     "Start in the tray when I log in": "Iniciar en la bandeja al iniciar sesión",
-    "Start in the menu bar when I log in": "Iniciar en la barra de menús al iniciar sesión",
+    "Start when I log in": "Abrir al iniciar sesión",
+    "Show icon in the menu bar": "Mostrar icono en la barra de menús",
+    "When this is off, use the Dock icon: click it to open the list, or\n"
+    "right-click it for Options.":
+        "Si está desactivado, usa el icono del Dock: haz clic para abrir la lista\n"
+        "o clic derecho para ver Opciones.",
     "Use the system tray menu (compatibility)": "Usar el menú de bandeja del sistema (compatibilidad)",
     "Turn on if right-clicking the tray icon shows nothing on your desktop.\n"
     "The menu is then drawn by the panel instead of this app.":

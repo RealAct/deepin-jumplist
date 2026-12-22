@@ -25,7 +25,7 @@ from PyQt5.QtWidgets import (
 from . import APP_NAME, VERSION
 from .config import MAX_ITEMS, MIN_ITEMS, Config, set_autostart
 from .desktop import IS_MAC
-from .icons import app_icon
+from .icons import app_icon, realact_logo
 from .i18n import _
 from .recent import load_recent, load_recent_folders
 from .theme import (
@@ -136,12 +136,20 @@ def _separator() -> QFrame:
     return line
 
 
+def _app_logo(size: int) -> QLabel:
+    label = QLabel()
+    label.setPixmap(app_icon().pixmap(size, size))
+    label.setAlignment(Qt.AlignCenter)
+    return label
+
+
 class OptionsDialog(RoundedDialog):
     def __init__(self, config: Config, on_changed: Callable[[], None], parent=None):
         super().__init__(_("Options"), config["theme"], parent)
         self.config = config
         self.on_changed = on_changed
         self.setMinimumWidth(420)
+        self.body.addWidget(_app_logo(64))
 
         form = QFormLayout()
         form.setHorizontalSpacing(16)
@@ -172,10 +180,23 @@ class OptionsDialog(RoundedDialog):
         form.addRow(_("Appearance"), self.theme)
 
         self.start_at_login = QCheckBox(
-            _("Start in the menu bar when I log in") if IS_MAC else _("Start in the tray when I log in")
+            _("Start when I log in") if IS_MAC else _("Start in the tray when I log in")
         )
         self.start_at_login.setChecked(config["start_at_login"])
         form.addRow("", self.start_at_login)
+
+        self.menu_bar_icon = QCheckBox(_("Show icon in the menu bar"), self)
+        self.menu_bar_icon.setToolTip(
+            _(
+                "When this is off, use the Dock icon: click it to open the list, or\n"
+                "right-click it for Options."
+            )
+        )
+        self.menu_bar_icon.setChecked(config["show_menu_bar_icon"])
+        if IS_MAC:
+            form.addRow("", self.menu_bar_icon)
+        else:
+            self.menu_bar_icon.hide()
 
         self.native_menu = QCheckBox(_("Use the system tray menu (compatibility)"), self)
         self.native_menu.setToolTip(
@@ -226,6 +247,7 @@ class OptionsDialog(RoundedDialog):
         c["include_folders"] = self.include_folders.isChecked()
         c["theme"] = self.theme.currentData()
         c["native_tray_menu"] = self.native_menu.isChecked()
+        c["show_menu_bar_icon"] = self.menu_bar_icon.isChecked()
         c["start_at_login"] = self.start_at_login.isChecked()
         try:
             set_autostart(c["start_at_login"])
@@ -285,10 +307,7 @@ class AboutDialog(RoundedDialog):
         lay.setContentsMargins(12, 8, 12, 4)
         lay.setSpacing(10)
 
-        icon = QLabel()
-        icon.setPixmap(app_icon().pixmap(72, 72))
-        icon.setAlignment(Qt.AlignCenter)
-        lay.addWidget(icon)
+        lay.addWidget(_app_logo(72))
 
         name = QLabel(APP_NAME)
         name.setObjectName("bigTitle")
@@ -334,6 +353,15 @@ class AboutDialog(RoundedDialog):
         clay.setSpacing(0)
         clay.addStretch(1)
         clay.addWidget(_centered_label(_("Created by Eli Linares"), inner, "creditName"))
+        clay.addSpacing(14)
+        logo = QLabel()
+        logo.setObjectName("realactLogo")
+        logo.setPixmap(realact_logo(96, self.devicePixelRatioF()))
+        logo.setAlignment(Qt.AlignCenter)
+        if not c.dark:
+            # The logo has white borders, so give it a dark tile on a light window.
+            logo.setStyleSheet("background: #1f2230; border-radius: 16px; padding: 12px;")
+        clay.addWidget(logo, 0, Qt.AlignHCenter)
         clay.addSpacing(14)
         clay.addWidget(_centered_label(_link(REALACT_URL, link_color), inner))
         clay.addStretch(1)

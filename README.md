@@ -77,7 +77,7 @@ removes it again.
 
 ```sh
 ./packaging/build-deb.sh
-sudo apt install ./dist/deepin-jumplist_1.4.0_all.deb
+sudo apt install ./dist/deepin-jumplist_1.4.1_all.deb
 ```
 
 ### macOS

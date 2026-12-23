@@ -41,7 +41,7 @@ from .theme import (
 class RoundedDialog(QDialog):
     """Frameless dialog with a painted rounded background, its own title bar
     (drag to move) and a close button. ``heading`` replaces the title in the
-    title bar and is centered."""
+    title bar: it is centered, with a large app icon above it."""
 
     def __init__(
         self, title: str, theme_mode: str = "auto", parent: Optional[QWidget] = None, heading: Optional[str] = None
@@ -60,15 +60,23 @@ class RoundedDialog(QDialog):
 
         bar = QHBoxLayout()
         bar.setSpacing(8)
-        icon = QLabel()
-        icon.setPixmap(app_icon().pixmap(18, 18))
-        bar.addWidget(icon)
         label = QLabel(heading or title)
         label.setObjectName("titleLabel")
         if heading:
-            icon.setFixedWidth(28)  # as wide as the close button, to center the heading
+            bar.addSpacing(28 + bar.spacing())  # balances the close button and its gap
+            column = QVBoxLayout()
+            column.setContentsMargins(0, 8, 0, 6)
+            column.setSpacing(8)
+            column.addWidget(_app_logo(64))
             label.setAlignment(Qt.AlignCenter)
-        bar.addWidget(label, 1)
+            column.addWidget(label)
+            bar.addLayout(column, 1)
+        else:
+            icon = QLabel()
+            icon.setPixmap(app_icon().pixmap(18, 18))
+            bar.addWidget(icon)
+            bar.addWidget(label, 1)
+        self._title_label = label
         close = QToolButton()
         close.setObjectName("closeButton")
         close.setText("✕")
@@ -76,7 +84,7 @@ class RoundedDialog(QDialog):
         close.setCursor(Qt.PointingHandCursor)
         close.setToolTip(_("Close"))
         close.clicked.connect(self.reject)
-        bar.addWidget(close)
+        bar.addWidget(close, 0, Qt.AlignTop if heading else Qt.AlignVCenter)
         root.addLayout(bar)
 
         self.body = QVBoxLayout()
@@ -114,7 +122,7 @@ class RoundedDialog(QDialog):
         apply_mask_if_needed(self, RADIUS)
 
     def mousePressEvent(self, event):  # noqa: N802
-        if event.button() == Qt.LeftButton and event.pos().y() < 48:
+        if event.button() == Qt.LeftButton and event.pos().y() < self._title_label.geometry().bottom() + 10:
             self._drag_offset = event.globalPos() - self.frameGeometry().topLeft()
         super().mousePressEvent(event)
 
@@ -144,6 +152,7 @@ def _separator() -> QFrame:
 
 def _app_logo(size: int) -> QLabel:
     label = QLabel()
+    label.setObjectName("appLogo")
     label.setPixmap(app_icon().pixmap(size, size))
     label.setAlignment(Qt.AlignCenter)
     return label
@@ -155,7 +164,6 @@ class OptionsDialog(RoundedDialog):
         self.config = config
         self.on_changed = on_changed
         self.setMinimumWidth(420)
-        self.body.addWidget(_app_logo(64))
 
         form = QFormLayout()
         form.setHorizontalSpacing(16)

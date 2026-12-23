@@ -192,7 +192,7 @@ def test_tray_icon_follows_its_option(monkeypatch, mac, wanted):
     assert shown == [wanted]
 
 
-def test_options_shows_the_app_name_centered(app, env):
+def test_options_shows_the_icon_above_the_app_name_centered(app, env):
     from PyQt5.QtCore import Qt
     from PyQt5.QtWidgets import QLabel
 
@@ -206,7 +206,11 @@ def test_options_shows_the_app_name_centered(app, env):
     label = dialog.findChild(QLabel, "titleLabel")
     assert label.text() == APP_NAME
     assert label.alignment() == Qt.AlignCenter
-    assert abs(label.geometry().center().x() - dialog.rect().center().x()) <= 1
+    logos = dialog.findChildren(QLabel, "appLogo")
+    assert len(logos) == 1  # a single icon, above the name
+    assert logos[0].geometry().bottom() < label.geometry().top()
+    for widget in (label, logos[0]):
+        assert abs(widget.geometry().center().x() - dialog.rect().center().x()) <= 1
     dialog.close()
 
 

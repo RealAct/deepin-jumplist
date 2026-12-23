@@ -12,6 +12,7 @@ import re
 import subprocess
 import sys
 import threading
+from ctypes import c_void_p
 from datetime import datetime
 from typing import Callable, List, Optional
 
@@ -223,6 +224,25 @@ def return_focus() -> None:
     from AppKit import NSApplication
 
     NSApplication.sharedApplication().hide_(None)
+
+
+def style_title_bar(widget, dark: bool, background) -> None:
+    """Make the native title bar of a window follow the app's light or dark
+    theme, which can differ from the system's, and blend with its background."""
+    from PyQt5.QtGui import QGuiApplication
+
+    if QGuiApplication.platformName() != "cocoa":
+        return  # winId() is only an NSView with the real macOS platform plugin
+    import objc
+    from AppKit import NSAppearance, NSColor
+
+    window = objc.objc_object(c_void_p=int(widget.winId())).window()
+    name = "NSAppearanceNameDarkAqua" if dark else "NSAppearanceNameAqua"
+    window.setAppearance_(NSAppearance.appearanceNamed_(name))
+    window.setTitlebarAppearsTransparent_(True)
+    window.setBackgroundColor_(
+        NSColor.colorWithSRGBRed_green_blue_alpha_(background.redF(), background.greenF(), background.blueF(), 1.0)
+    )
 
 
 def app_menu_translator(parent):

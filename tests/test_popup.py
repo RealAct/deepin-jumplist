@@ -214,6 +214,38 @@ def test_options_shows_the_icon_above_the_app_name_centered(app, env):
     dialog.close()
 
 
+@pytest.mark.parametrize("mac", [True, False])
+@pytest.mark.parametrize("window", ["options", "about"])
+def test_windows_have_the_native_frame_only_on_macos(app, env, monkeypatch, mac, window):
+    from PyQt5.QtCore import Qt
+    from PyQt5.QtWidgets import QLabel, QToolButton
+
+    from deepin_jumplist import APP_NAME, dialogs
+    from deepin_jumplist.config import Config
+
+    monkeypatch.setattr(dialogs, "IS_MAC", mac)
+    if window == "options":
+        dialog = dialogs.OptionsDialog(Config(), lambda: None, lambda: None)
+    else:
+        dialog = dialogs.AboutDialog()
+    dialog.center_on_screen()
+    dialog.show()
+    app.processEvents()
+    flags = dialog.windowFlags()
+    assert bool(flags & Qt.FramelessWindowHint) is not mac
+    assert bool(flags & Qt.WindowCloseButtonHint) is mac
+    assert dialog.testAttribute(Qt.WA_TranslucentBackground) is not mac
+    assert (dialog.findChild(QToolButton, "closeButton") is None) is mac  # never two close buttons
+    if mac:
+        assert dialog.minimumSize() == dialog.maximumSize()  # not resizable
+    if window == "options":
+        for name in ("titleLabel", "appLogo"):
+            label = dialog.findChild(QLabel, name)
+            assert abs(label.geometry().center().x() - dialog.rect().center().x()) <= 1
+        assert dialog.findChild(QLabel, "titleLabel").text() == APP_NAME
+    dialog.close()
+
+
 def test_options_about_button(app, env):
     from PyQt5.QtWidgets import QPushButton
 

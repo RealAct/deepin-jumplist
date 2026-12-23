@@ -36,7 +36,8 @@ default application.
   *Clear recent*, and a button that opens *About*. On macOS it can also show or
   hide the menu bar icon.
 - **Rounded corners everywhere**: the jump list, the macOS menu bar menu, the
-  right-click menu, and the Options and About windows. When no compositor is running the
+  right-click menu, and the Options and About windows (on macOS these two have the
+  native window frame, with the close button on the left). When no compositor is running the
   corners are cut with a window mask instead of transparency.
 - Keyboard: arrow keys to move, Enter to open, Esc to close, Menu key for the
   context menu.

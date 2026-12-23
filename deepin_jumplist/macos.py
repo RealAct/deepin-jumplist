@@ -12,9 +12,11 @@ import re
 import subprocess
 import sys
 import threading
-from ctypes import c_void_p
+import time
+import unicodedata
+from ctypes import CDLL, c_char_p, c_int, c_size_t, c_ssize_t, c_void_p, create_string_buffer
 from datetime import datetime
-from typing import Callable, List, Optional
+from typing import Callable, Iterable, List, Optional, Set
 
 from .recent import PACKAGE_MIME, RecentItem
 
@@ -101,6 +103,109 @@ def query_spotlight() -> Optional[List[RecentItem]]:
 # app use them.
 PRIVATE_FOLDERS = ("Downloads", "Documents", "Desktop")
 
+# macOS does not record that a file was opened (no kMDItemLastUsedDate) when the
+# file was downloaded by a browser and opening it had to start the app, unless
+# the app records it itself, like Preview does. What such an open does leave is
+# an access mark on the file (com.apple.macl), and that moves the file's change
+# time. Browsers can set the same mark while downloading, so the change time
+# has to be clearly later than the download.
+OPENED_AFTER_DOWNLOAD = 5.0  # seconds
+SUBFOLDER_LEVELS = 4
+BURST_FILES, BURST_SECONDS = 4, 2.0  # this many files, each this close to the next
+_ACCESS_MARK = "com.apple.macl"
+_DOWNLOAD_MARK = "com.apple.quarantine"
+_LAST_USED_MARK = "com.apple.lastuseddate#PS"
+
+
+def xattr_names(path: str) -> Set[str]:
+    """Names of a file's extended attributes (os.listxattr only exists on Linux)."""
+    listxattr = CDLL(None).listxattr
+    listxattr.argtypes = (c_char_p, c_char_p, c_size_t, c_int)
+    listxattr.restype = c_ssize_t
+    raw, no_follow = os.fsencode(path), 1
+    size = listxattr(raw, None, 0, no_follow)
+    if size <= 0:
+        return set()
+    names = create_string_buffer(size)
+    size = listxattr(raw, names, size, no_follow)
+    return {n.decode("utf-8", "replace") for n in names.raw[: max(size, 0)].split(b"\0") if n}
+
+
+def _files_below(folder: str, levels: int):
+    """Yield the visible files in a folder and ``levels`` levels of subfolders,
+    without looking inside applications and other bundles or code dependencies."""
+    try:
+        with os.scandir(folder) as entries:
+            for entry in entries:
+                try:
+                    if entry.name.startswith("."):
+                        continue
+                    if entry.is_file(follow_symlinks=False):
+                        yield entry
+                    elif levels and entry.is_dir(follow_symlinks=False):
+                        name = entry.name.lower()
+                        if name != "node_modules" and not name.endswith(_SOFTWARE_SUFFIXES):
+                            yield from _files_below(entry.path, levels - 1)
+                except OSError:
+                    continue  # deleted meanwhile
+    except OSError:
+        pass  # no access, or no such folder
+
+
+def _without_bursts(items: List[RecentItem]) -> List[RecentItem]:
+    """Drop groups of files that were all touched at the same moment. That is a
+    copy, a sync or an unpacked archive, not somebody opening files."""
+    result, group = [], []
+    for item in sorted(items, key=lambda i: i.timestamp) + [None]:
+        if group and (item is None or item.timestamp - group[-1].timestamp > BURST_SECONDS):
+            if len(group) < BURST_FILES:
+                result += group
+            group = []
+        if item is not None:
+            group.append(item)
+    return result
+
+
+def opened_downloads(
+    folders: Optional[Iterable[str]] = None,
+    now: Optional[float] = None,
+    attributes: Callable[[str], Set[str]] = xattr_names,
+) -> List[RecentItem]:
+    """Downloaded files in the private folders that were opened without macOS
+    recording it.
+
+    Only call this once the user has answered the questions for folder access,
+    because reading a folder waits for the answer."""
+    if folders is None:
+        folders = [os.path.join(os.path.expanduser("~"), name) for name in PRIVATE_FOLDERS]
+    oldest = (time.time() if now is None else now) - RECENT_DAYS * 86400
+    items, in_subfolders = [], []
+    for folder in folders:
+        for entry in _files_below(folder, SUBFOLDER_LEVELS):
+            try:
+                st = entry.stat(follow_symlinks=False)
+            except OSError:
+                continue  # deleted meanwhile
+            downloaded = max(st.st_mtime, getattr(st, "st_birthtime", 0.0))
+            if st.st_ctime < oldest or st.st_ctime - downloaded <= OPENED_AFTER_DOWNLOAD:
+                continue
+            names = attributes(entry.path)
+            if _ACCESS_MARK in names and _DOWNLOAD_MARK in names and _LAST_USED_MARK not in names:
+                found = items if os.path.dirname(entry.path) == folder else in_subfolders
+                found.append(RecentItem(entry.path, st.st_ctime))
+    # Archives unpack into subfolders. Files directly in these folders that
+    # changed together can be a selection that was opened at once.
+    return items + _without_bursts(in_subfolders)
+
+
+def merge_items(items: Iterable[RecentItem], extra: Iterable[RecentItem]) -> List[RecentItem]:
+    """Add the ``extra`` items that are not in ``items`` yet, newest first."""
+    # The same name can be spelled with composed or decomposed accents.
+    result = list(items)
+    known = {unicodedata.normalize("NFC", i.path) for i in result}
+    result += [i for i in extra if unicodedata.normalize("NFC", i.path) not in known]
+    return sorted(result, key=lambda i: i.timestamp, reverse=True)
+
 
 def request_folder_access() -> None:
     """Make macOS ask for access to the private folders, if it has not yet.
@@ -123,9 +228,11 @@ class RecentIndex:
         self,
         query: Callable[[], Optional[List[RecentItem]]] = query_spotlight,
         request_access: Optional[Callable[[], None]] = None,
+        unrecorded: Optional[Callable[[], List[RecentItem]]] = None,
     ):
         self._query = query
         self._request_access = request_access  # called once, in the background
+        self._unrecorded = unrecorded  # only used after request_access
         self._items: Optional[List[RecentItem]] = None
         self._thread: Optional[threading.Thread] = None
 
@@ -141,6 +248,8 @@ class RecentIndex:
 
         def update():
             fresh = self._query()
+            if fresh is not None and self._unrecorded is not None and self._request_access is None:
+                fresh = merge_items(fresh, self._unrecorded())
             if fresh is not None and fresh != self._items:
                 self._items = fresh
                 on_changed()
@@ -148,15 +257,15 @@ class RecentIndex:
         def work():
             update()
             if self._request_access is not None:
-                request, self._request_access = self._request_access, None
-                request()
+                self._request_access()  # may wait for the user's answer
+                self._request_access = None
                 update()
 
         self._thread = threading.Thread(target=work, name="spotlight", daemon=True)
         self._thread.start()
 
 
-recent_index = RecentIndex(request_access=request_folder_access)
+recent_index = RecentIndex(request_access=request_folder_access, unrecorded=opened_downloads)
 
 
 # -- files and settings ----------------------------------------------------

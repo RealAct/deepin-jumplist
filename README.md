@@ -78,7 +78,7 @@ removes it again.
 
 ```sh
 ./packaging/build-deb.sh
-sudo apt install ./dist/deepin-jumplist_1.4.1_all.deb
+sudo apt install ./dist/deepin-jumplist_1.4.2_all.deb
 ```
 
 ### macOS
@@ -108,6 +108,9 @@ What differs from Linux:
 - Recent files come from Spotlight, which records when each file was last
   opened. A file can take a few seconds to show up, and folders or disks
   excluded from Spotlight never do. Files opened in the last 90 days count.
+  All file types are listed. macOS forgets to record some files downloaded by a
+  browser, so the app also finds files in *Downloads* by the mark that opening them
+  leaves. Renaming, moving or tagging a download can make it show up as well.
   Some apps don't tell macOS about files you open from inside them (Zed's command
   line tool, for example), so those files don't show up.
 - The language follows **System Settings > Language & Region**.

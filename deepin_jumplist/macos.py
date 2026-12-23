@@ -234,11 +234,14 @@ def style_title_bar(widget, dark: bool, background) -> None:
     if QGuiApplication.platformName() != "cocoa":
         return  # winId() is only an NSView with the real macOS platform plugin
     import objc
-    from AppKit import NSAppearance, NSColor
+    from AppKit import NSAppearance, NSColor, NSColorSpace
 
     window = objc.objc_object(c_void_p=int(widget.winId())).window()
     name = "NSAppearanceNameDarkAqua" if dark else "NSAppearanceNameAqua"
     window.setAppearance_(NSAppearance.appearanceNamed_(name))
+    # Qt paints the content in the window's color space, by default the display's.
+    # Use the same one for both, or the title bar gets a slightly different shade.
+    window.setColorSpace_(NSColorSpace.sRGBColorSpace())
     window.setTitlebarAppearsTransparent_(True)
     window.setBackgroundColor_(
         NSColor.colorWithSRGBRed_green_blue_alpha_(background.redF(), background.greenF(), background.blueF(), 1.0)

@@ -76,6 +76,30 @@ def test_index_refresh_reports_changes_and_survives_failures():
     assert len(changes) == 1
 
 
+def test_index_asks_for_folder_access_once_and_queries_again():
+    before, after = [RecentItem("/a", 1.0)], [RecentItem("/Downloads/b.md", 2.0), RecentItem("/a", 1.0)]
+    allowed = []
+    index = macos.RecentIndex(lambda: after if allowed else before, lambda: allowed.append(1))
+    changes = []
+    assert index.items() == before
+    assert not allowed  # opening the list never waits for the question
+    for _round in range(2):
+        index.refresh(lambda: changes.append(1))
+        index._thread.join()
+    assert index.items() == after
+    assert allowed == [1] and changes == [1]
+
+
+def test_folder_access_survives_missing_folders(tmp_path, monkeypatch):
+    monkeypatch.setenv("HOME", str(tmp_path))
+    (tmp_path / "Documents").mkdir()
+    listed = []
+    real = macos.os.listdir
+    monkeypatch.setattr(macos.os, "listdir", lambda path: listed.append(path) or real(path))
+    macos.request_folder_access()
+    assert listed == [str(tmp_path / name) for name in ("Downloads", "Documents", "Desktop")]
+
+
 def test_login_item(tmp_path, monkeypatch):
     monkeypatch.setenv("HOME", str(tmp_path))
     macos.set_login_item(True)

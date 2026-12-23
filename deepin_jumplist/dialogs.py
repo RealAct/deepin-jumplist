@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from typing import Callable, Optional
 
-from PyQt5.QtCore import QPoint, Qt
+from PyQt5.QtCore import QEvent, QPoint, Qt
 from PyQt5.QtGui import QColor, QPainter
 from PyQt5.QtWidgets import (
     QCheckBox,
@@ -29,7 +29,7 @@ from .config import MAX_ITEMS, MIN_ITEMS, Config, set_autostart
 from .desktop import IS_MAC
 from .icons import app_icon, realact_logo
 from .i18n import _
-from .macos import style_title_bar
+from .macos import style_title_bar, update_title_color
 from .recent import load_recent, load_recent_folders
 from .theme import (
     RADIUS,
@@ -145,6 +145,11 @@ class RoundedDialog(QDialog):
             self.setFixedSize(self.size())  # like the frameless windows, not resizable
             style_title_bar(self, self.colors.dark, self._solid_background())
         super().showEvent(event)
+
+    def changeEvent(self, event):  # noqa: N802
+        super().changeEvent(event)
+        if self.native_frame and event.type() == QEvent.ActivationChange and self.isVisible():
+            update_title_color(self)
 
     def resizeEvent(self, event):  # noqa: N802
         super().resizeEvent(event)

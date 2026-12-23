@@ -93,6 +93,11 @@ Needs macOS 11 or later. One download covers Apple Silicon and Intel Macs.
    **Open Anyway**.
 3. Right-click its Dock icon and choose **Options > Keep in Dock**.
 
+The first time the list opens, macOS asks if the app may use your *Downloads*,
+*Documents* and *Desktop* folders. Click **Allow**, or files in them never show up
+in the list. To change it later, go to **System Settings > Privacy & Security >
+Files & Folders**. macOS may ask again after an update.
+
 Clicking the Dock icon opens and closes the list. The menu bar icon does the
 same, and a right click on it shows *Options…*, *About* and *Quit*.
 To hide it, untick *Show icon in the menu bar* in Options. Options then stays
@@ -103,6 +108,8 @@ What differs from Linux:
 - Recent files come from Spotlight, which records when each file was last
   opened. A file can take a few seconds to show up, and folders or disks
   excluded from Spotlight never do. Files opened in the last 90 days count.
+  Some apps don't tell macOS about files you open from inside them (Zed's command
+  line tool, for example), so those files don't show up.
 - The language follows **System Settings > Language & Region**.
 - Settings and pins are stored in
   `~/Library/Application Support/Deepin Jumplist/config.json`.

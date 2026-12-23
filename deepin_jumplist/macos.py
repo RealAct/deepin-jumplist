@@ -179,7 +179,7 @@ def opened_downloads(
     if folders is None:
         folders = [os.path.join(os.path.expanduser("~"), name) for name in PRIVATE_FOLDERS]
     oldest = (time.time() if now is None else now) - RECENT_DAYS * 86400
-    items = []
+    items, in_subfolders = [], []
     for folder in folders:
         for entry in _files_below(folder, SUBFOLDER_LEVELS):
             try:
@@ -191,8 +191,11 @@ def opened_downloads(
                 continue
             names = attributes(entry.path)
             if _ACCESS_MARK in names and _DOWNLOAD_MARK in names and _LAST_USED_MARK not in names:
-                items.append(RecentItem(entry.path, st.st_ctime))
-    return _without_bursts(items)
+                found = items if os.path.dirname(entry.path) == folder else in_subfolders
+                found.append(RecentItem(entry.path, st.st_ctime))
+    # Archives unpack into subfolders. Files directly in these folders that
+    # changed together can be a selection that was opened at once.
+    return items + _without_bursts(in_subfolders)
 
 
 def merge_items(items: Iterable[RecentItem], extra: Iterable[RecentItem]) -> List[RecentItem]:

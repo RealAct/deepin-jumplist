@@ -114,7 +114,6 @@ def downloads(tmp_path, *names, age=3600):
 def test_every_file_type_is_listed(tmp_path, monkeypatch):
     names = ["file" + suffix for suffix in FILE_TYPES] + ["no extension"]
     folder = downloads(tmp_path, *names)
-    monkeypatch.setattr(macos, "_without_bursts", lambda items: items)  # they are all created at once
     monkeypatch.setattr(recent, "IS_MAC", True)
     monkeypatch.setattr(macos, "_SYSTEM_DIRS", ())  # temporary folders are in /private on a Mac
     from_spotlight = macos.parse_mdfind("\n".join(line(folder / n, kind="dyn.age80") for n in names), str(tmp_path))
@@ -160,6 +159,16 @@ def test_opened_downloads_covers_all_allowed_folders(tmp_path, monkeypatch):
         os.utime(path, (time.time() - 3600,) * 2)
     items = macos.opened_downloads(attributes=lambda path: MARKS)
     assert sorted(i.path for i in items) == sorted(str(tmp_path / name) for name in wanted)
+
+
+def test_files_opened_together_are_listed_but_unpacked_ones_are_not(tmp_path):
+    folder = downloads(tmp_path, *(f"photo {n}.jpg" for n in range(6)))
+    (folder / "archive").mkdir()
+    for n in range(6):
+        (folder / "archive" / f"{n}.txt").write_text("x")
+        os.utime(folder / "archive" / f"{n}.txt", (time.time() - 3600,) * 2)
+    items = macos.opened_downloads([str(folder)], attributes=lambda path: MARKS)
+    assert sorted(i.name for i in items) == [f"photo {n}.jpg" for n in range(6)]
 
 
 def test_files_touched_together_were_not_opened_by_hand():

@@ -115,6 +115,7 @@ def test_every_file_type_is_listed(tmp_path, monkeypatch):
     names = ["file" + suffix for suffix in FILE_TYPES] + ["no extension"]
     folder = downloads(tmp_path, *names)
     monkeypatch.setattr(recent, "IS_MAC", True)
+    monkeypatch.setattr(macos, "_SYSTEM_DIRS", ())  # temporary folders are in /private on a Mac
     from_spotlight = macos.parse_mdfind("\n".join(line(folder / n, kind="dyn.age80") for n in names), str(tmp_path))
     for items in (from_spotlight, macos.opened_downloads(str(folder), attributes=lambda path: MARKS)):
         monkeypatch.setattr(macos, "recent_index", macos.RecentIndex(lambda: items))

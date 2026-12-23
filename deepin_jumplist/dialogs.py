@@ -1,10 +1,12 @@
-"""Options and About windows, both frameless with rounded corners."""
+"""Options and About windows: frameless with rounded corners, except on macOS,
+where they have the native window frame."""
 
 from __future__ import annotations
 
 from typing import Callable, Optional
 
-from PyQt5.QtCore import QPoint, Qt
+from PyQt5.QtCore import QEvent, QPoint, Qt
+from PyQt5.QtGui import QColor, QPainter
 from PyQt5.QtWidgets import (
     QCheckBox,
     QComboBox,
@@ -27,6 +29,7 @@ from .config import MAX_ITEMS, MIN_ITEMS, Config, set_autostart
 from .desktop import IS_MAC
 from .icons import app_icon, realact_logo
 from .i18n import _
+from .macos import style_title_bar, update_title_color
 from .recent import load_recent, load_recent_folders
 from .theme import (
     RADIUS,
@@ -41,15 +44,24 @@ from .theme import (
 class RoundedDialog(QDialog):
     """Frameless dialog with a painted rounded background, its own title bar
     (drag to move) and a close button. ``heading`` replaces the title in the
-    title bar and is centered."""
+    title bar: it is centered, with a large app icon above it.
+
+    On macOS the window has the system's own frame and title bar instead, with
+    the close button on the left."""
 
     def __init__(
         self, title: str, theme_mode: str = "auto", parent: Optional[QWidget] = None, heading: Optional[str] = None
     ):
-        super().__init__(parent, Qt.Dialog | Qt.FramelessWindowHint | Qt.NoDropShadowWindowHint)
+        self.native_frame = IS_MAC
+        if self.native_frame:
+            flags = Qt.CustomizeWindowHint | Qt.WindowTitleHint | Qt.WindowCloseButtonHint
+        else:
+            flags = Qt.FramelessWindowHint | Qt.NoDropShadowWindowHint
+        super().__init__(parent, Qt.Dialog | flags)
         self.setWindowTitle(title)
         self.setWindowIcon(app_icon())
-        make_rounded_window(self)
+        if not self.native_frame:
+            make_rounded_window(self)
         self.colors = current_colors(theme_mode)
         self.setStyleSheet(dialog_stylesheet(self.colors))
         self._drag_offset: Optional[QPoint] = None
@@ -58,33 +70,55 @@ class RoundedDialog(QDialog):
         root.setContentsMargins(16, 10, 16, 16)
         root.setSpacing(12)
 
-        bar = QHBoxLayout()
-        bar.setSpacing(8)
-        icon = QLabel()
-        icon.setPixmap(app_icon().pixmap(18, 18))
-        bar.addWidget(icon)
-        label = QLabel(heading or title)
-        label.setObjectName("titleLabel")
-        if heading:
-            icon.setFixedWidth(28)  # as wide as the close button, to center the heading
-            label.setAlignment(Qt.AlignCenter)
-        bar.addWidget(label, 1)
-        close = QToolButton()
-        close.setObjectName("closeButton")
-        close.setText("✕")
-        close.setFixedSize(28, 28)
-        close.setCursor(Qt.PointingHandCursor)
-        close.setToolTip(_("Close"))
-        close.clicked.connect(self.reject)
-        bar.addWidget(close)
-        root.addLayout(bar)
+        if heading or not self.native_frame:
+            root.addLayout(self._header(heading, title))
 
         self.body = QVBoxLayout()
         self.body.setSpacing(12)
         root.addLayout(self.body)
 
+    def _header(self, heading: Optional[str], title: str) -> QHBoxLayout:
+        bar = QHBoxLayout()
+        bar.setSpacing(8)
+        label = QLabel(heading or title)
+        label.setObjectName("titleLabel")
+        self._title_label = label
+        if heading:
+            if not self.native_frame:
+                bar.addSpacing(28 + bar.spacing())  # balances the close button and its gap
+            column = QVBoxLayout()
+            column.setContentsMargins(0, 0 if self.native_frame else 8, 0, 6)
+            column.setSpacing(8)
+            column.addWidget(_app_logo(64))
+            label.setAlignment(Qt.AlignCenter)
+            column.addWidget(label)
+            bar.addLayout(column, 1)
+        else:
+            icon = QLabel()
+            icon.setPixmap(app_icon().pixmap(18, 18))
+            bar.addWidget(icon)
+            bar.addWidget(label, 1)
+        if not self.native_frame:
+            close = QToolButton()
+            close.setObjectName("closeButton")
+            close.setText("✕")
+            close.setFixedSize(28, 28)
+            close.setCursor(Qt.PointingHandCursor)
+            close.setToolTip(_("Close"))
+            close.clicked.connect(self.reject)
+            bar.addWidget(close, 0, Qt.AlignTop if heading else Qt.AlignVCenter)
+        return bar
+
     def paintEvent(self, event):  # noqa: N802
+        if self.native_frame:
+            QPainter(self).fillRect(self.rect(), self._solid_background())
+            return
         paint_rounded_background(self, self.colors, RADIUS)
+
+    def _solid_background(self) -> QColor:
+        color = QColor(self.colors.bg)
+        color.setAlpha(255)
+        return color
 
     def showEvent(self, event):  # noqa: N802
         # Sizes are only right once the stylesheet fonts are applied, so fit
@@ -107,14 +141,27 @@ class RoundedDialog(QDialog):
             if label.wordWrap() and label.width() > 0:
                 label.setMinimumHeight(label.heightForWidth(label.width()) + 4)
         self.resize(self.sizeHint())  # adjustSize() caps at 2/3 of the screen
+        if self.native_frame:
+            self.setFixedSize(self.size())  # like the frameless windows, not resizable
+            style_title_bar(self, self.colors.dark, self._solid_background())
         super().showEvent(event)
+
+    def changeEvent(self, event):  # noqa: N802
+        super().changeEvent(event)
+        if self.native_frame and event.type() == QEvent.ActivationChange and self.isVisible():
+            update_title_color(self)
 
     def resizeEvent(self, event):  # noqa: N802
         super().resizeEvent(event)
-        apply_mask_if_needed(self, RADIUS)
+        if not self.native_frame:
+            apply_mask_if_needed(self, RADIUS)
 
     def mousePressEvent(self, event):  # noqa: N802
-        if event.button() == Qt.LeftButton and event.pos().y() < 48:
+        if (
+            not self.native_frame
+            and event.button() == Qt.LeftButton
+            and event.pos().y() < self._title_label.geometry().bottom() + 10
+        ):
             self._drag_offset = event.globalPos() - self.frameGeometry().topLeft()
         super().mousePressEvent(event)
 
@@ -144,6 +191,7 @@ def _separator() -> QFrame:
 
 def _app_logo(size: int) -> QLabel:
     label = QLabel()
+    label.setObjectName("appLogo")
     label.setPixmap(app_icon().pixmap(size, size))
     label.setAlignment(Qt.AlignCenter)
     return label
@@ -155,7 +203,6 @@ class OptionsDialog(RoundedDialog):
         self.config = config
         self.on_changed = on_changed
         self.setMinimumWidth(420)
-        self.body.addWidget(_app_logo(64))
 
         form = QFormLayout()
         form.setHorizontalSpacing(16)

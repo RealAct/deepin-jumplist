@@ -36,7 +36,8 @@ default application.
   *Clear recent*, and a button that opens *About*. On macOS it can also show or
   hide the menu bar icon.
 - **Rounded corners everywhere**: the jump list, the macOS menu bar menu, the
-  right-click menu, and the Options and About windows. When no compositor is running the
+  right-click menu, and the Options and About windows (on macOS these two have the
+  native window frame, with the close button on the left). When no compositor is running the
   corners are cut with a window mask instead of transparency.
 - Keyboard: arrow keys to move, Enter to open, Esc to close, Menu key for the
   context menu.
@@ -77,7 +78,7 @@ removes it again.
 
 ```sh
 ./packaging/build-deb.sh
-sudo apt install ./dist/deepin-jumplist_1.4.0_all.deb
+sudo apt install ./dist/deepin-jumplist_1.4.1_all.deb
 ```
 
 ### macOS
@@ -92,6 +93,11 @@ Needs macOS 11 or later. One download covers Apple Silicon and Intel Macs.
    **Open Anyway**.
 3. Right-click its Dock icon and choose **Options > Keep in Dock**.
 
+The first time the list opens, macOS asks if the app may use your *Downloads*,
+*Documents* and *Desktop* folders. Click **Allow**, or files in them never show up
+in the list. To change it later, go to **System Settings > Privacy & Security >
+Files & Folders**. macOS may ask again after an update.
+
 Clicking the Dock icon opens and closes the list. The menu bar icon does the
 same, and a right click on it shows *Options…*, *About* and *Quit*.
 To hide it, untick *Show icon in the menu bar* in Options. Options then stays
@@ -102,6 +108,8 @@ What differs from Linux:
 - Recent files come from Spotlight, which records when each file was last
   opened. A file can take a few seconds to show up, and folders or disks
   excluded from Spotlight never do. Files opened in the last 90 days count.
+  Some apps don't tell macOS about files you open from inside them (Zed's command
+  line tool, for example), so those files don't show up.
 - The language follows **System Settings > Language & Region**.
 - Settings and pins are stored in
   `~/Library/Application Support/Deepin Jumplist/config.json`.

@@ -12,6 +12,7 @@ import re
 import subprocess
 import sys
 import threading
+from ctypes import c_void_p
 from datetime import datetime
 from typing import Callable, List, Optional
 
@@ -96,12 +97,35 @@ def query_spotlight() -> Optional[List[RecentItem]]:
     return parse_mdfind(done.stdout.decode("utf-8", errors="surrogateescape"))
 
 
+# Spotlight silently leaves out what is in these folders until the user lets the
+# app use them.
+PRIVATE_FOLDERS = ("Downloads", "Documents", "Desktop")
+
+
+def request_folder_access() -> None:
+    """Make macOS ask for access to the private folders, if it has not yet.
+
+    Listing a folder is what triggers the question, and it waits for the
+    answer, so never call this in the main thread. macOS remembers the answer:
+    later calls return at once."""
+    for name in PRIVATE_FOLDERS:
+        try:
+            os.listdir(os.path.join(os.path.expanduser("~"), name))
+        except OSError:
+            pass  # denied or missing: the list just goes without its files
+
+
 class RecentIndex:
     """Cached Spotlight results, so the list opens instantly and is brought up
     to date in the background."""
 
-    def __init__(self, query: Callable[[], Optional[List[RecentItem]]] = query_spotlight):
+    def __init__(
+        self,
+        query: Callable[[], Optional[List[RecentItem]]] = query_spotlight,
+        request_access: Optional[Callable[[], None]] = None,
+    ):
         self._query = query
+        self._request_access = request_access  # called once, in the background
         self._items: Optional[List[RecentItem]] = None
         self._thread: Optional[threading.Thread] = None
 
@@ -115,17 +139,24 @@ class RecentIndex:
         if self._thread is not None and self._thread.is_alive():
             return
 
-        def work():
+        def update():
             fresh = self._query()
             if fresh is not None and fresh != self._items:
                 self._items = fresh
                 on_changed()
 
+        def work():
+            update()
+            if self._request_access is not None:
+                request, self._request_access = self._request_access, None
+                request()
+                update()
+
         self._thread = threading.Thread(target=work, name="spotlight", daemon=True)
         self._thread.start()
 
 
-recent_index = RecentIndex()
+recent_index = RecentIndex(request_access=request_folder_access)
 
 
 # -- files and settings ----------------------------------------------------
@@ -223,6 +254,77 @@ def return_focus() -> None:
     from AppKit import NSApplication
 
     NSApplication.sharedApplication().hide_(None)
+
+
+_TITLE_ID = "deepin-jumplist-title"
+
+
+def _ns_window(widget):
+    """The NSWindow of a Qt window, or None without the real macOS platform plugin."""
+    from PyQt5.QtGui import QGuiApplication
+
+    if QGuiApplication.platformName() != "cocoa":
+        return None  # winId() is not an NSView
+    import objc
+
+    return objc.objc_object(c_void_p=int(widget.winId())).window()
+
+
+def _title_label(window):
+    title_bar = window.standardWindowButton_(0).superview()  # 0: close button
+    return next((v for v in title_bar.subviews() if v.identifier() == _TITLE_ID), None)
+
+
+def style_title_bar(widget, dark: bool, background) -> None:
+    """Make the native title bar of a window follow the app's light or dark
+    theme, which can differ from the system's, blend with its background and
+    show its title in the center."""
+    window = _ns_window(widget)
+    if window is None:
+        return
+    from AppKit import NSAppearance, NSColor, NSColorSpace
+
+    name = "NSAppearanceNameDarkAqua" if dark else "NSAppearanceNameAqua"
+    window.setAppearance_(NSAppearance.appearanceNamed_(name))
+    # Qt paints the content in the window's color space, by default the display's.
+    # Use the same one for both, or the title bar gets a slightly different shade.
+    window.setColorSpace_(NSColorSpace.sRGBColorSpace())
+    window.setTitlebarAppearsTransparent_(True)
+    window.setBackgroundColor_(
+        NSColor.colorWithSRGBRed_green_blue_alpha_(background.redF(), background.greenF(), background.blueF(), 1.0)
+    )
+    _center_title(window)
+    update_title_color(widget)
+
+
+def _center_title(window) -> None:
+    """Since macOS 26 titles are next to the window buttons, with no setting to
+    center them, so hide the title and draw it again in the center."""
+    if _title_label(window) is not None:
+        return
+    from AppKit import NSFont, NSTextField
+
+    label = NSTextField.labelWithString_(window.title())
+    label.setIdentifier_(_TITLE_ID)
+    label.setFont_(NSFont.titleBarFontOfSize_(0))
+    label.setTranslatesAutoresizingMaskIntoConstraints_(False)
+    close_button = window.standardWindowButton_(0)
+    title_bar = close_button.superview()
+    title_bar.addSubview_(label)
+    label.centerXAnchor().constraintEqualToAnchor_(title_bar.centerXAnchor()).setActive_(True)
+    label.centerYAnchor().constraintEqualToAnchor_(close_button.centerYAnchor()).setActive_(True)
+    window.setTitleVisibility_(1)  # NSWindowTitleHidden
+
+
+def update_title_color(widget) -> None:
+    """Dim the centered title while its window is inactive, like macOS does."""
+    window = _ns_window(widget)
+    label = _title_label(window) if window is not None else None
+    if label is None:
+        return
+    from AppKit import NSColor
+
+    label.setTextColor_(NSColor.labelColor() if widget.isActiveWindow() else NSColor.tertiaryLabelColor())
 
 
 def app_menu_translator(parent):

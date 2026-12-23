@@ -99,6 +99,10 @@ def query_spotlight() -> Optional[List[RecentItem]]:
     return parse_mdfind(done.stdout.decode("utf-8", errors="surrogateescape"))
 
 
+# Spotlight silently leaves out what is in these folders until the user lets the
+# app use them.
+PRIVATE_FOLDERS = ("Downloads", "Documents", "Desktop")
+
 # macOS does not record that a file was opened (no kMDItemLastUsedDate) when the
 # file was downloaded by a browser and opening it had to start the app, unless
 # the app records it itself, like Preview does. What such an open does leave is
@@ -106,6 +110,8 @@ def query_spotlight() -> Optional[List[RecentItem]]:
 # time. Browsers can set the same mark while downloading, so the change time
 # has to be clearly later than the download.
 OPENED_AFTER_DOWNLOAD = 5.0  # seconds
+SUBFOLDER_LEVELS = 4
+BURST_FILES, BURST_SECONDS = 4, 2.0  # this many files, each this close to the next
 _ACCESS_MARK = "com.apple.macl"
 _DOWNLOAD_MARK = "com.apple.quarantine"
 _LAST_USED_MARK = "com.apple.lastuseddate#PS"
@@ -125,36 +131,68 @@ def xattr_names(path: str) -> Set[str]:
     return {n.decode("utf-8", "replace") for n in names.raw[: max(size, 0)].split(b"\0") if n}
 
 
-def opened_downloads(
-    folder: Optional[str] = None,
-    now: Optional[float] = None,
-    attributes: Callable[[str], Set[str]] = xattr_names,
-) -> List[RecentItem]:
-    """Files directly in Downloads that were opened without macOS recording it.
-
-    Only call this once the user has answered the question for folder access,
-    because reading the folder waits for the answer."""
-    folder = folder or os.path.join(os.path.expanduser("~"), "Downloads")
-    oldest = (time.time() if now is None else now) - RECENT_DAYS * 86400
-    items = []
+def _files_below(folder: str, levels: int):
+    """Yield the visible files in a folder and ``levels`` levels of subfolders,
+    without looking inside applications and other bundles or code dependencies."""
     try:
         with os.scandir(folder) as entries:
             for entry in entries:
                 try:
-                    if entry.name.startswith(".") or not entry.is_file(follow_symlinks=False):
+                    if entry.name.startswith("."):
                         continue
-                    st = entry.stat(follow_symlinks=False)
+                    if entry.is_file(follow_symlinks=False):
+                        yield entry
+                    elif levels and entry.is_dir(follow_symlinks=False):
+                        name = entry.name.lower()
+                        if name != "node_modules" and not name.endswith(_SOFTWARE_SUFFIXES):
+                            yield from _files_below(entry.path, levels - 1)
                 except OSError:
                     continue  # deleted meanwhile
-                downloaded = max(st.st_mtime, getattr(st, "st_birthtime", 0.0))
-                if st.st_ctime < oldest or st.st_ctime - downloaded <= OPENED_AFTER_DOWNLOAD:
-                    continue
-                names = attributes(entry.path)
-                if _ACCESS_MARK in names and _DOWNLOAD_MARK in names and _LAST_USED_MARK not in names:
-                    items.append(RecentItem(entry.path, st.st_ctime))
     except OSError:
         pass  # no access, or no such folder
-    return items
+
+
+def _without_bursts(items: List[RecentItem]) -> List[RecentItem]:
+    """Drop groups of files that were all touched at the same moment. That is a
+    copy, a sync or an unpacked archive, not somebody opening files."""
+    result, group = [], []
+    for item in sorted(items, key=lambda i: i.timestamp) + [None]:
+        if group and (item is None or item.timestamp - group[-1].timestamp > BURST_SECONDS):
+            if len(group) < BURST_FILES:
+                result += group
+            group = []
+        if item is not None:
+            group.append(item)
+    return result
+
+
+def opened_downloads(
+    folders: Optional[Iterable[str]] = None,
+    now: Optional[float] = None,
+    attributes: Callable[[str], Set[str]] = xattr_names,
+) -> List[RecentItem]:
+    """Downloaded files in the private folders that were opened without macOS
+    recording it.
+
+    Only call this once the user has answered the questions for folder access,
+    because reading a folder waits for the answer."""
+    if folders is None:
+        folders = [os.path.join(os.path.expanduser("~"), name) for name in PRIVATE_FOLDERS]
+    oldest = (time.time() if now is None else now) - RECENT_DAYS * 86400
+    items = []
+    for folder in folders:
+        for entry in _files_below(folder, SUBFOLDER_LEVELS):
+            try:
+                st = entry.stat(follow_symlinks=False)
+            except OSError:
+                continue  # deleted meanwhile
+            downloaded = max(st.st_mtime, getattr(st, "st_birthtime", 0.0))
+            if st.st_ctime < oldest or st.st_ctime - downloaded <= OPENED_AFTER_DOWNLOAD:
+                continue
+            names = attributes(entry.path)
+            if _ACCESS_MARK in names and _DOWNLOAD_MARK in names and _LAST_USED_MARK not in names:
+                items.append(RecentItem(entry.path, st.st_ctime))
+    return _without_bursts(items)
 
 
 def merge_items(items: Iterable[RecentItem], extra: Iterable[RecentItem]) -> List[RecentItem]:
@@ -164,11 +202,6 @@ def merge_items(items: Iterable[RecentItem], extra: Iterable[RecentItem]) -> Lis
     known = {unicodedata.normalize("NFC", i.path) for i in result}
     result += [i for i in extra if unicodedata.normalize("NFC", i.path) not in known]
     return sorted(result, key=lambda i: i.timestamp, reverse=True)
-
-
-# Spotlight silently leaves out what is in these folders until the user lets the
-# app use them.
-PRIVATE_FOLDERS = ("Downloads", "Documents", "Desktop")
 
 
 def request_folder_access() -> None:

@@ -109,8 +109,9 @@ What differs from Linux:
   opened. A file can take a few seconds to show up, and folders or disks
   excluded from Spotlight never do. Files opened in the last 90 days count.
   All file types are listed. macOS forgets to record some files downloaded by a
-  browser, so the app also finds files in *Downloads* by the mark that opening them
-  leaves. Renaming, moving or tagging a download can make it show up as well.
+  browser, so the app also finds files in *Downloads*, *Documents* and *Desktop*
+  (up to four subfolders deep) by the mark that opening them leaves. Renaming,
+  moving or tagging a download can make it show up as well.
   Some apps don't tell macOS about files you open from inside them (Zed's command
   line tool, for example), so those files don't show up.
 - The language follows **System Settings > Language & Region**.

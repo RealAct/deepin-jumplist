@@ -114,10 +114,11 @@ def downloads(tmp_path, *names, age=3600):
 def test_every_file_type_is_listed(tmp_path, monkeypatch):
     names = ["file" + suffix for suffix in FILE_TYPES] + ["no extension"]
     folder = downloads(tmp_path, *names)
+    monkeypatch.setattr(macos, "_without_bursts", lambda items: items)  # they are all created at once
     monkeypatch.setattr(recent, "IS_MAC", True)
     monkeypatch.setattr(macos, "_SYSTEM_DIRS", ())  # temporary folders are in /private on a Mac
     from_spotlight = macos.parse_mdfind("\n".join(line(folder / n, kind="dyn.age80") for n in names), str(tmp_path))
-    for items in (from_spotlight, macos.opened_downloads(str(folder), attributes=lambda path: MARKS)):
+    for items in (from_spotlight, macos.opened_downloads([str(folder)], attributes=lambda path: MARKS)):
         monkeypatch.setattr(macos, "recent_index", macos.RecentIndex(lambda: items))
         assert {i.name for i in load_recent(100)} == set(names)
 
@@ -133,13 +134,39 @@ def test_opened_downloads_that_macos_did_not_record(tmp_path):
     }
 
     def found(**kwargs):
-        return macos.opened_downloads(str(folder), attributes=lambda p: marks.get(os.path.basename(p), MARKS), **kwargs)
+        return macos.opened_downloads([str(folder)], attributes=lambda p: marks.get(os.path.basename(p), MARKS), **kwargs)
 
     items = found()
     assert [i.path for i in items] == [str(folder / "opened.jpg")]
     assert abs(items[0].timestamp - time.time()) < 60  # when it was opened, not downloaded
     assert found(now=time.time() + 91 * 86400) == []
-    assert macos.opened_downloads(str(tmp_path / "missing")) == []
+    assert macos.opened_downloads([str(tmp_path / "missing")]) == []
+
+
+def test_opened_downloads_covers_all_allowed_folders(tmp_path, monkeypatch):
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setattr(macos, "_without_bursts", lambda items: items)  # they are all created at once
+    wanted = [
+        "Desktop/a.webp", "Documents/b.pdf", "Downloads/c.avif", "Downloads/Sub/PEÑA.mp4", "Documents/1/2/3/4/d.txt",
+    ]
+    unwanted = [
+        "Documents/1/2/3/4/5/deep.txt", "Downloads/Tool.app/Contents/e.txt", "Downloads/.hidden/f.txt",
+        "Documents/web/node_modules/g.js", "Pictures/h.jpg",
+    ]
+    for name in wanted + unwanted:
+        path = tmp_path / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("x")
+        os.utime(path, (time.time() - 3600,) * 2)
+    items = macos.opened_downloads(attributes=lambda path: MARKS)
+    assert sorted(i.path for i in items) == sorted(str(tmp_path / name) for name in wanted)
+
+
+def test_files_touched_together_were_not_opened_by_hand():
+    opened = [RecentItem("/a", 100.0), RecentItem("/b", 200.0), RecentItem("/c", 201.0)]
+    unpacked = [RecentItem(f"/zip/{n}", 300.0 + n) for n in range(20)]
+    assert macos._without_bursts(unpacked + opened) == opened
+    assert macos._without_bursts([]) == []
 
 
 def test_merge_items_prefers_the_recorded_date():

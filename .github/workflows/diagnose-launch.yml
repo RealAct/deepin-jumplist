@@ -1,0 +1,48 @@
+# Temporary: reproduce "The application can't be opened" with the released .dmg.
+name: Diagnose macOS launch
+on:
+  push:
+    branches: [claude/project-thread-oo8pm6]
+permissions:
+  contents: read
+jobs:
+  launch:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-14, macos-15, macos-26]
+        version: [1.4.2]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    steps:
+      - name: Install the released app
+        run: |
+          sw_vers; uname -m; spctl --status || true
+          curl -fsSL -o app.dmg "https://github.com/RealAct/deepin-jumplist/releases/download/v${{ matrix.version }}/deepin-jumplist_${{ matrix.version }}_macos.dmg"
+          shasum -a 256 app.dmg
+          hdiutil attach -nobrowse -mountpoint /tmp/dmg app.dmg
+          ditto "/tmp/dmg/Deepin Jumplist.app" "/Applications/Deepin Jumplist.app"
+          hdiutil detach /tmp/dmg
+          codesign --verify --deep --strict --verbose=2 "/Applications/Deepin Jumplist.app" || true
+          spctl -a -vvv -t exec "/Applications/Deepin Jumplist.app" || true
+      - name: Run directly and through Launch Services
+        run: |
+          APP="/Applications/Deepin Jumplist.app"; BIN="$APP/Contents/MacOS/Deepin Jumplist"
+          "$BIN" --version; echo "direct exit: $?"
+          open "$APP"; echo "open exit: $?"
+          sleep 10; pgrep -fl "$BIN" || echo "NOT RUNNING"
+          ls ~/Library/Logs/DiagnosticReports 2>/dev/null || true
+          "$BIN" --quit; sleep 2
+      - name: Same with a browser download mark
+        if: always()
+        run: |
+          APP="/Applications/Deepin Jumplist.app"; BIN="$APP/Contents/MacOS/Deepin Jumplist"
+          for flag in 0081 01c1; do
+            echo "=== quarantine $flag"
+            xattr -r -w com.apple.quarantine "$flag;$(printf %x $(date +%s));Safari;$(uuidgen)" "$APP" || true
+            start=$(date "+%Y-%m-%d %H:%M:%S")
+            (open "$APP"; echo "open exit: $?") & sleep 15
+            pgrep -fl "Deepin Jumplist" || echo "NOT RUNNING"
+            log show --start "$start" --style compact --predicate 'eventMessage CONTAINS[c] "jumplist" AND (process == "syspolicyd" OR process == "launchservicesd" OR process == "CoreServicesUIAgent" OR process == "open" OR process == "kernel" OR process == "amfid" OR process == "runningboardd")' | cut -c1-400 | tail -60
+            "$BIN" --quit || true; pkill -x open || true; sleep 2
+          done
